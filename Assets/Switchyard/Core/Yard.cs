@@ -20,6 +20,11 @@ namespace Switchyard
         public readonly string Start, Destination;
         public Track this[string id] { get { return tracks[id]; } }
 
+        public bool IsSwitch(string id)
+        {
+            return id != null && tracks.ContainsKey(id) && tracks[id].Second != null;
+        }
+
         public Yard(string start, string destination, IDictionary<string, Track> source)
         {
             if (source == null) throw new ArgumentNullException(nameof(source));

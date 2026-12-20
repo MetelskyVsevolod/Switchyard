@@ -32,6 +32,19 @@ class Check
         Reject(tracks, "Unreachable");
         tracks["fork"] = new Yard.Track("pier", "pier");
         Reject(tracks, "Invalid switch");
+        var direct = new Dispatch(yard, new string[0]);
+        Assert(direct.Result == Outcome.WrongTerminal, "Wrong terminal");
+        var choice = new[] { "fork" };
+        var delivered = new Dispatch(yard, choice);
+        Assert(delivered.Result == Outcome.Delivered, "Delivery");
+        Assert(string.Join("/", delivered.Route) == "crane/fork/pier", "Replay route");
+        tracks["fork"] = new Yard.Track("crane", "pier");
+        var loop = new Dispatch(new Yard("crane", "pier", tracks), new string[0]);
+        Assert(loop.Result == Outcome.Loop && loop.Route.Count == 3, "Loop detection");
+        bool rejected = false;
+        try { new Dispatch(yard, new[] { "shed" }); }
+        catch (ArgumentException) { rejected = true; }
+        Assert(rejected, "Non-switch command");
         Console.WriteLine(checks + " checks passed");
     }
 }
