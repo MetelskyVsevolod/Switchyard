@@ -18,6 +18,7 @@ namespace Switchyard
 
         private readonly Dictionary<string, Track> tracks;
         public readonly string Start, Destination;
+        public IEnumerable<string> TrackIds { get { return tracks.Keys; } }
         public Track this[string id] { get { return tracks[id]; } }
 
         public bool IsSwitch(string id)

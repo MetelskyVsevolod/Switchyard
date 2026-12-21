@@ -1,0 +1,18 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 880 320'>
+<title>Crane to pier / クレーンから埠頭へ</title>
+<rect width='100%' height='100%' rx='16' fill='#102d39'/>
+<path d='M120 160 C240 160 240 160 360 160' fill='none' stroke='#ffbf59' stroke-width='13'/>
+<path d='M120 160 C240 160 240 160 360 160' fill='none' stroke='#102d39' stroke-width='6'/>
+<path d='M360 160 C560 160 560 96 760 96' fill='none' stroke='#ffbf59' stroke-width='13'/>
+<path d='M360 160 C560 160 560 96 760 96' fill='none' stroke='#102d39' stroke-width='6'/>
+<path d='M360 160 C560 160 560 224 760 224' fill='none' stroke='#8eb7bc' stroke-width='13'/>
+<path d='M360 160 C560 160 560 224 760 224' fill='none' stroke='#102d39' stroke-width='6'/>
+<circle cx='120' cy='160' r='14' fill='#102d39' stroke='#ffbf59' stroke-width='6'/>
+<text x='120' y='206' text-anchor='middle' font-family='sans-serif' font-size='18' fill='#f6f1dc'>Crane / クレーン</text>
+<circle cx='360' cy='160' r='14' fill='#102d39' stroke='#ffbf59' stroke-width='6'/>
+<text x='360' y='206' text-anchor='middle' font-family='sans-serif' font-size='18' fill='#f6f1dc'>Switch / 分岐器</text>
+<circle cx='760' cy='96' r='14' fill='#102d39' stroke='#ffbf59' stroke-width='6'/>
+<text x='760' y='66' text-anchor='middle' font-family='sans-serif' font-size='18' fill='#f6f1dc'>Shed / 車庫</text>
+<circle cx='760' cy='224' r='14' fill='#102d39' stroke='#5de0bc' stroke-width='6'/>
+<text x='760' y='270' text-anchor='middle' font-family='sans-serif' font-size='18' fill='#f6f1dc'>Pier / 埠頭</text>
+</svg>

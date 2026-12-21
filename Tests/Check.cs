@@ -18,8 +18,41 @@ class Check
         throw new Exception("Accepted invalid level");
     }
 
+    static void RejectLayout(Yard yard, Dictionary<string, Board.Cell> cells, string reason)
+    {
+        try { new Board(yard, 11, 5, cells); }
+        catch (ArgumentException e) { Assert(e.Message.Contains(reason), reason); return; }
+        throw new Exception("Accepted invalid layout");
+    }
+
+    static void CheckBoard()
+    {
+        var board = Board.Harbor();
+        var positions = new Dictionary<string, Board.Cell>();
+        foreach (var id in board.Yard.TrackIds)
+        {
+            positions.Add(id, board[id]);
+            Assert(board.TrackAt(board[id].X, board[id].Y) == id, "Cell lookup " + id);
+        }
+        Assert(board.TrackAt(0, 0) == null && board.TrackAt(-1, 2) == null, "Blank space");
+        var route = new Dispatch(board.Yard, new[] { board.TrackAt(4, 2) });
+        Assert(route.Result == Outcome.Delivered, "Select pier branch by cell");
+        var snapshot = new Board(board.Yard, 11, 5, positions);
+        positions["pier"] = board["shed"];
+        Assert(snapshot["pier"].Y == 3, "Layout changed after editing input");
+        RejectLayout(board.Yard, positions, "Overlapping");
+        positions["pier"] = new Board.Cell(11, 4);
+        RejectLayout(board.Yard, positions, "Outside");
+        positions.Remove("pier");
+        RejectLayout(board.Yard, positions, "Missing position");
+        positions.Add("pier", board["pier"]);
+        positions.Add("ghost", new Board.Cell(0, 0));
+        RejectLayout(board.Yard, positions, "unknown track");
+    }
+
     static void Main()
     {
+        CheckBoard();
         var tracks = new Dictionary<string, Yard.Track> {
             { "crane", new Yard.Track("fork") }, { "fork", new Yard.Track("shed", "pier") },
             { "shed", new Yard.Track() }, { "pier", new Yard.Track() }
