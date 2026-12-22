@@ -50,9 +50,29 @@ static class BoardPreview
             .Replace("<!-- stops -->", stops.ToString());
     }
 
-    static void Main()
+    static string RailIds(Dispatch preview)
+    {
+        var ids = new List<string>();
+        for (int i = 1; i < preview.Route.Count; i++)
+            ids.Add("rail-" + preview.Route[i - 1] + "-" + preview.Route[i]);
+        return string.Join(" ", ids);
+    }
+
+    static void Main(string[] args)
     {
         var board = Board.Harbor();
-        Console.Write(Render(board, new Dispatch(board.Yard, new string[0])));
+        var plan = new RoutePlan(board);
+        var svg = Render(board, plan.Preview);
+        if (args.Length == 0) { Console.Write(svg); return; }
+        if (args.Length != 1 || args[0] != "--interactive")
+            throw new ArgumentException("Usage: Tests/preview.sh [--interactive]");
+
+        var fork = board["fork"];
+        var direct = plan.Preview;
+        if (!plan.TryToggle(fork.X, fork.Y)) throw new InvalidOperationException("Missing fork");
+        Console.Write(File.ReadAllText("Tools/Preview.html")
+            .Replace("<!-- board -->", svg.TrimEnd())
+            .Replace("DIRECT_RAILS", RailIds(direct))
+            .Replace("DIVERTED_RAILS", RailIds(plan.Preview)));
     }
 }

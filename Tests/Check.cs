@@ -53,6 +53,14 @@ class Check
     static void Main()
     {
         CheckBoard();
+        var plan = new RoutePlan(Board.Harbor());
+        var initial = plan.Preview;
+        Assert(!plan.TryToggle(-1, 2) && !plan.TryToggle(0, 0), "Ignore empty cells");
+        Assert(!plan.TryToggle(9, 3) && !plan.TryToggle(1, 2), "Ignore fixed track");
+        Assert(initial == plan.Preview, "Invalid input preserves preview");
+        Assert(plan.TryToggle(4, 2) && plan.Preview.Result == Outcome.Delivered, "Divert to pier");
+        Assert(initial.Result == Outcome.WrongTerminal && initial.Route[2] == "shed", "Preserve original route");
+        Assert(plan.TryToggle(4, 2) && plan.Preview.Route[2] == "shed", "Restore default");
         var tracks = new Dictionary<string, Yard.Track> {
             { "crane", new Yard.Track("fork") }, { "fork", new Yard.Track("shed", "pier") },
             { "shed", new Yard.Track() }, { "pier", new Yard.Track() }

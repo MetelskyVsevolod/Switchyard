@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Switchyard / 港の操車場</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d2833;color:#fff3d6;font:1rem system-ui,sans-serif}
+main{width:min(100%,1100px);margin:auto;padding:3vh 0}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:1rem 4%}
+h1{margin:0;font-size:clamp(1.3rem,4vw,2.1rem)}
+header strong{color:#68eec2}
+section{overflow-x:auto;scrollbar-color:#ffc345 #132e3a}
+svg{display:block;width:100%;min-width:700px}
+#stop-fork{cursor:pointer}
+#stop-fork path{pointer-events:none}
+#stop-fork:hover circle{stroke:#ffc345}
+button{cursor:pointer;border:0;border-radius:6px;padding:1rem;background:#ffc345;color:#132e3a;font:inherit;font-weight:bold}
+button:focus-visible{outline:3px solid white;outline-offset:4px}
+output{font-weight:bold;line-height:1.7}
+</style>
+<main>
+<header><h1>Switchyard <span lang="ja">港の操車場</span></h1>
+<strong>Destination · Pier / <span lang="ja">目的地は埠頭</span></strong></header>
+<section aria-label="Harbor tracks / 港の線路">
+<!-- board -->
+</section>
+<footer>
+<button type="button" aria-pressed="false">Divert train / <span lang="ja">分岐器を切り替える</span></button>
+<output aria-live="polite"></output>
+</footer>
+</main>
+<script>
+const button = document.querySelector('button');
+const fork = document.querySelector('#stop-fork');
+const routes = ['DIRECT_RAILS', 'DIVERTED_RAILS'];
+function show(diverted) {
+    const rails = routes[Number(diverted)].split(' ');
+    document.querySelectorAll('g[id^="rail-"]').forEach(rail => {
+        rail.setAttribute('color', rails.includes(rail.id) ? '#ffc345' : '#9badad');
+    });
+    fork.querySelector('path').setAttribute('transform', diverted ? 'scale(1 -1)' : 'scale(1 1)');
+    button.setAttribute('aria-pressed', String(diverted));
+    const terminal = rails[rails.length - 1].split('-').pop();
+    const name = document.querySelector('#stop-' + terminal + ' text').textContent;
+    document.querySelector('output').textContent = 'Route / 経路 → ' + name;
+}
+function toggle() { show(button.getAttribute('aria-pressed') !== 'true'); }
+button.addEventListener('click', toggle);
+fork.addEventListener('click', toggle);
+show(false);
+const viewport = document.querySelector('section');
+viewport.scrollLeft = Math.min(viewport.scrollWidth - viewport.clientWidth, fork.getBoundingClientRect().left - 16);
+</script>
+</html>
