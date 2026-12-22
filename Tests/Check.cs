@@ -50,9 +50,43 @@ class Check
         RejectLayout(board.Yard, positions, "unknown track");
     }
 
+    static void CheckTrain()
+    {
+        var run = new TrainRun(Board.Harbor());
+        run.Advance(10);
+        Assert(run.X == 1 && run.Y == 2 && run.Result == null && !run.Retry(), "Waiting at crane");
+        Assert(run.Depart() && !run.Depart() && !run.TryToggle(4, 2) && !run.Retry(), "Locked trip");
+        run.Advance(1.5);
+        Assert(run.X == 4 && run.Y == 2 && run.Duration > 4, "Pass fork at track speed");
+        run.Advance(1);
+        Assert(run.X > 4 && run.X < 9 && run.Y < 2 && run.Y > 1 && run.Result == null, "Shed curve");
+        run.Advance(100);
+        Assert(run.Result == Outcome.WrongTerminal && run.X == 9 && run.Y == 1, "Wrong stop");
+        Assert(!run.TryToggle(4, 2) && run.Retry() && run.X == 1 && run.Result == null, "Return to planning");
+        Assert(run.TryToggle(4, 2) && run.Depart(), "Retry to pier");
+        for (int i = 0; i < 150; i++) run.Advance(1.0 / 60);
+        var other = new TrainRun(Board.Harbor());
+        other.TryToggle(4, 2);
+        other.Depart();
+        other.Advance(2.5);
+        Assert(Math.Abs(run.X - other.X) < 1e-9 && Math.Abs(run.Y - other.Y) < 1e-9 &&
+               run.Y > 2, "Frame independent pier curve");
+        run.Advance(100);
+        Assert(run.Result == Outcome.Delivered && run.X == 9 && run.Y == 3, "Delivery");
+        Assert(run.Retry() && run.Preview.Result == Outcome.Delivered, "Retain switch on replay");
+        var yard = new Yard("a", "b", new Dictionary<string, Yard.Track> {
+            { "a", new Yard.Track("a", "b") }, { "b", new Yard.Track() }
+        });
+        var loop = new TrainRun(new Board(yard, 2, 1, new Dictionary<string, Board.Cell> {
+            { "a", new Board.Cell(0, 0) }, { "b", new Board.Cell(1, 0) }
+        }));
+        Assert(loop.Depart() && loop.Result == Outcome.Loop && loop.Retry(), "Zero-length loop");
+    }
+
     static void Main()
     {
         CheckBoard();
+        CheckTrain();
         var plan = new RoutePlan(Board.Harbor());
         var initial = plan.Preview;
         Assert(!plan.TryToggle(-1, 2) && !plan.TryToggle(0, 0), "Ignore empty cells");
