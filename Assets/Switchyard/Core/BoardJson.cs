@@ -1,0 +1,89 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Runtime.Serialization;
+using System.Runtime.Serialization.Json;
+using System.Text;
+
+namespace Switchyard
+{
+    // Only the transfer objects know about the file format. Board and Yard validate the graph.
+    public static class BoardJson
+    {
+        public const int Version = 1;
+
+        [DataContract]
+        sealed class Level
+        {
+            [DataMember(IsRequired = true)] public int version;
+            [DataMember(IsRequired = true)] public int columns;
+            [DataMember(IsRequired = true)] public int rows;
+            [DataMember(IsRequired = true)] public string start;
+            [DataMember(IsRequired = true)] public string destination;
+            [DataMember(IsRequired = true)] public Node[] tracks;
+        }
+
+        [DataContract]
+        sealed class Node
+        {
+            [DataMember(IsRequired = true)] public string id;
+            [DataMember(IsRequired = true)] public int x;
+            [DataMember(IsRequired = true)] public int y;
+            [DataMember(EmitDefaultValue = false)] public string first;
+            [DataMember(EmitDefaultValue = false)] public string second;
+        }
+
+        public static Board Read(string json)
+        {
+            if (string.IsNullOrWhiteSpace(json)) throw new ArgumentException("Empty level");
+            Level level;
+            try
+            {
+                using (var input = new MemoryStream(Encoding.UTF8.GetBytes(json)))
+                    level = (Level)new DataContractJsonSerializer(typeof(Level)).ReadObject(input);
+            }
+            catch (SerializationException error)
+            {
+                throw new ArgumentException("Invalid level JSON or missing required field", error);
+            }
+            if (level == null || level.version != Version) throw new ArgumentException("Unsupported level version");
+            if (level.tracks == null) throw new ArgumentException("Missing tracks");
+
+            var tracks = new Dictionary<string, Yard.Track>(StringComparer.Ordinal);
+            var cells = new Dictionary<string, Board.Cell>(StringComparer.Ordinal);
+            foreach (var node in level.tracks)
+            {
+                if (node == null || string.IsNullOrWhiteSpace(node.id))
+                    throw new ArgumentException("Missing track ID");
+                if (tracks.ContainsKey(node.id)) throw new ArgumentException("Duplicate track " + node.id);
+                tracks.Add(node.id, new Yard.Track(node.first, node.second));
+                cells.Add(node.id, new Board.Cell(node.x, node.y));
+            }
+            var yard = new Yard(level.start, level.destination, tracks);
+            return new Board(yard, level.columns, level.rows, cells);
+        }
+
+        public static string Write(Board board)
+        {
+            if (board == null) throw new ArgumentNullException(nameof(board));
+            var ids = new List<string>(board.Yard.TrackIds);
+            ids.Sort(StringComparer.Ordinal);
+            var nodes = new List<Node>();
+            foreach (var id in ids)
+            {
+                var track = board.Yard[id];
+                nodes.Add(new Node { id = id, x = board[id].X, y = board[id].Y,
+                                     first = track.First, second = track.Second });
+            }
+            var level = new Level {
+                version = Version, columns = board.Columns, rows = board.Rows,
+                start = board.Yard.Start, destination = board.Yard.Destination, tracks = nodes.ToArray()
+            };
+            using (var output = new MemoryStream())
+            {
+                new DataContractJsonSerializer(typeof(Level)).WriteObject(output, level);
+                return Encoding.UTF8.GetString(output.ToArray());
+            }
+        }
+    }
+}

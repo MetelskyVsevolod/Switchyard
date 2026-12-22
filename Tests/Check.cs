@@ -83,8 +83,32 @@ class Check
         Assert(loop.Depart() && loop.Result == Outcome.Loop && loop.Retry(), "Zero-length loop");
     }
 
+    static void RejectJson(string json, string reason)
+    {
+        try { BoardJson.Read(json); }
+        catch (ArgumentException e) { Assert(e.Message.Contains(reason), e.Message); return; }
+        throw new Exception("Expected rejection for " + reason);
+    }
+
+    static void CheckJson()
+    {
+        const string json = @"{""version"":1,""columns"":2,""rows"":1,""start"":""港"",""destination"":""駅"",
+            ""tracks"":[{""id"":""港"",""x"":0,""y"":0,""first"":""駅""},{""id"":""駅"",""x"":1,""y"":0}]}";
+        var saved = BoardJson.Write(BoardJson.Read(json));
+        var copy = BoardJson.Read(saved);
+        Assert(copy.TrackAt(0, 0) == "港" && copy.Yard["港"].First == "駅", "Unicode level");
+        Assert(BoardJson.Write(copy) == saved, "Stable export");
+        RejectJson(json.Replace("\"version\":1", "\"version\":2"), "Unsupported");
+        RejectJson(json.Replace("\"x\":0,", ""), "required");
+        RejectJson(json.Replace("\"id\":\"駅\"", "\"id\":\"港\""), "Duplicate track");
+        RejectJson(json.Replace("\"first\":\"駅\"", "\"first\":\"海\""), "missing track");
+        RejectJson(json.Replace("\"x\":1", "\"x\":0"), "Overlapping");
+        RejectJson(json.Substring(0, 24), "Invalid level");
+    }
+
     static void Main()
     {
+        CheckJson();
         CheckBoard();
         CheckTrain();
         var plan = new RoutePlan(Board.Harbor());

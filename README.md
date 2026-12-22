@@ -30,3 +30,23 @@ Mono で再生成し、Python 版 Playwright と Chromium で操作をテスト�
 bash Tests/preview.sh --interactive > Docs/index.html
 python3 Tests/preview.py
 ```
+
+## Level files / ステージファイル
+
+`BoardJson.Read(json)` loads a version 1 board. Each track needs an ID and zero-based coordinates. Omit both exits for a terminal, use `first` for the default link and add `second` for a switch. `BoardJson.Write(board)` exports tracks in ordinal ID order. A level stores the layout only. Switch selections and train progress belong to the current run.
+
+バージョン 1 のステージを `BoardJson.Read(json)` で読み込みます。各線路に ID と 0 始まりの座標を指定します。終点では接続先を省略し、通常の接続先は `first`、分岐先は `second` に指定します。`BoardJson.Write(board)` は ID 順に配置を保存します。分岐器の選択や走行状況は保存されません。
+
+```json
+{
+  "version": 1, "columns": 2, "rows": 1,
+  "start": "crane", "destination": "pier",
+  "tracks": [
+    {"id": "crane", "x": 0, "y": 0, "first": "pier"},
+    {"id": "pier", "x": 1, "y": 0}
+  ]
+}
+```
+
+Mono tests and the preview generator require `System.Runtime.Serialization` (Debian package `libmono-system-runtime-serialization4.0-cil`).
+Mono のテストとプレビュー生成には同じアセンブリが必要です。
