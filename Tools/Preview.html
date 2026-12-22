@@ -16,6 +16,8 @@ svg{display:block;width:100%;min-width:700px}
 #stop-fork path{pointer-events:none}
 #stop-fork:hover circle{stroke:#ffc345}
 button{cursor:pointer;border:0;border-radius:6px;padding:1rem;background:#ffc345;color:#132e3a;font:inherit;font-weight:bold}
+#go{background:#68eec2}
+button:disabled,#stop-fork[aria-disabled=true]{cursor:default;opacity:.65}
 button:focus-visible{outline:3px solid white;outline-offset:4px}
 output{font-weight:bold;line-height:1.7}
 </style>
@@ -28,6 +30,7 @@ output{font-weight:bold;line-height:1.7}
 <footer>
 <button type="button" aria-pressed="false">Divert train / <span lang="ja">分岐器を切り替える</span></button>
 <output aria-live="polite"></output>
+<button id="go" type="button">Dispatch / 発車</button>
 </footer>
 </main>
 <script>
@@ -45,11 +48,60 @@ function show(diverted) {
     const name = document.querySelector('#stop-' + terminal + ' text').textContent;
     document.querySelector('output').textContent = 'Route / 経路 → ' + name;
 }
-function toggle() { show(button.getAttribute('aria-pressed') !== 'true'); }
+function toggle() { if (!button.disabled) show(button.getAttribute('aria-pressed') !== 'true'); }
 button.addEventListener('click', toggle);
 fork.addEventListener('click', toggle);
-show(false);
 const viewport = document.querySelector('section');
-viewport.scrollLeft = Math.min(viewport.scrollWidth - viewport.clientWidth, fork.getBoundingClientRect().left - 16);
+const engine = document.querySelector('#engine');
+const go = document.querySelector('#go');
+const statusLine = document.querySelector('output');
+const trips = [FIRST_TRIP, SECOND_TRIP];
+const outcomes = {
+    WrongTerminal: 'Wrong stop · Shed / 車庫に到着 · 行き先が違います',
+    Delivered: 'Delivered · Pier / 埠頭に配達完了',
+    Loop: 'Loop / 循環経路'
+};
+function place(x, y, angle = 0) {
+    engine.setAttribute('transform', 'translate(' + x + ' ' + y + ') rotate(' + angle + ')');
+    viewport.scrollLeft = x / 880 * viewport.scrollWidth - viewport.clientWidth / 2;
+}
+function plan() {
+    button.disabled = false;
+    fork.setAttribute('aria-disabled', 'false');
+    go.textContent = 'Dispatch / 発車';
+    show(button.getAttribute('aria-pressed') === 'true');
+    place(...trips[0].points[0]);
+    viewport.scrollLeft = Math.min(viewport.scrollWidth - viewport.clientWidth,
+        fork.getBoundingClientRect().left - 16);
+}
+go.addEventListener('click', () => {
+    if (button.disabled) return plan();
+    const trip = trips[Number(button.getAttribute('aria-pressed') === 'true')];
+    button.disabled = go.disabled = true;
+    fork.setAttribute('aria-disabled', 'true');
+    statusLine.textContent = 'In transit / 輸送中';
+    const start = performance.now();
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function frame(now) {
+        const t = reduced ? 1 : Math.max(0, (now - start) / trip.duration);
+        const points = trip.points;
+        if (t >= 1) {
+            place(...points[points.length - 1]);
+            statusLine.textContent = outcomes[trip.result];
+            go.textContent = trip.result === 'Delivered' ? 'Play again / もう一度' : 'Retry / 再挑戦';
+            go.disabled = false;
+            go.focus({preventScroll:true});
+            return;
+        }
+        const index = t * (points.length - 1);
+        const i = Math.floor(index);
+        const [x, y] = points[i];
+        const dx = points[i + 1][0] - x, dy = points[i + 1][1] - y;
+        place(x + dx * (index - i), y + dy * (index - i), Math.atan2(dy, dx) * 180 / Math.PI);
+        requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+});
+plan();
 </script>
 </html>

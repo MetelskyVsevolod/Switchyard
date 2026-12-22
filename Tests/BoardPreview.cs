@@ -58,10 +58,25 @@ static class BoardPreview
         return string.Join(" ", ids);
     }
 
+    // Export evenly timed positions so the offline demo plays the tested simulation.
+    static string Trip(TrainRun run)
+    {
+        run.Depart();
+        double duration = run.Duration;
+        int steps = Math.Max(1, (int)Math.Ceiling(duration * 12));
+        var points = new List<string>();
+        for (int i = 0; i <= steps; i++)
+        {
+            if (i > 0) run.Advance(i == steps ? duration : duration / steps);
+            points.Add(FormattableString.Invariant($"[{40 + run.X * 80:0.##},{32 + run.Y * 64:0.##}]"));
+        }
+        return FormattableString.Invariant($"{{duration:{duration * 1000:0},result:'{run.Result}',points:[{string.Join(",", points)}]}}");
+    }
+
     static void Main(string[] args)
     {
         var board = Board.Harbor();
-        var plan = new RoutePlan(board);
+        var plan = new TrainRun(board);
         var svg = Render(board, plan.Preview);
         if (args.Length == 0) { Console.Write(svg); return; }
         if (args.Length != 1 || args[0] != "--interactive")
@@ -69,9 +84,12 @@ static class BoardPreview
 
         var fork = board["fork"];
         var direct = plan.Preview;
-        if (!plan.TryToggle(fork.X, fork.Y)) throw new InvalidOperationException("Missing fork");
+        string firstTrip = Trip(plan);
+        if (!plan.Retry() || !plan.TryToggle(fork.X, fork.Y)) throw new InvalidOperationException("Missing fork");
         Console.Write(File.ReadAllText("Tools/Preview.html")
             .Replace("<!-- board -->", svg.TrimEnd())
+            .Replace("FIRST_TRIP", firstTrip)
+            .Replace("SECOND_TRIP", Trip(plan))
             .Replace("DIRECT_RAILS", RailIds(direct))
             .Replace("DIVERTED_RAILS", RailIds(plan.Preview)));
     }

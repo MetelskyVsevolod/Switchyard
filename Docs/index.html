@@ -16,6 +16,8 @@ svg{display:block;width:100%;min-width:700px}
 #stop-fork path{pointer-events:none}
 #stop-fork:hover circle{stroke:#ffc345}
 button{cursor:pointer;border:0;border-radius:6px;padding:1rem;background:#ffc345;color:#132e3a;font:inherit;font-weight:bold}
+#go{background:#68eec2}
+button:disabled,#stop-fork[aria-disabled=true]{cursor:default;opacity:.65}
 button:focus-visible{outline:3px solid white;outline-offset:4px}
 output{font-weight:bold;line-height:1.7}
 </style>
@@ -138,6 +140,7 @@ output{font-weight:bold;line-height:1.7}
 <footer>
 <button type="button" aria-pressed="false">Divert train / <span lang="ja">分岐器を切り替える</span></button>
 <output aria-live="polite"></output>
+<button id="go" type="button">Dispatch / 発車</button>
 </footer>
 </main>
 <script>
@@ -155,11 +158,60 @@ function show(diverted) {
     const name = document.querySelector('#stop-' + terminal + ' text').textContent;
     document.querySelector('output').textContent = 'Route / 経路 → ' + name;
 }
-function toggle() { show(button.getAttribute('aria-pressed') !== 'true'); }
+function toggle() { if (!button.disabled) show(button.getAttribute('aria-pressed') !== 'true'); }
 button.addEventListener('click', toggle);
 fork.addEventListener('click', toggle);
-show(false);
 const viewport = document.querySelector('section');
-viewport.scrollLeft = Math.min(viewport.scrollWidth - viewport.clientWidth, fork.getBoundingClientRect().left - 16);
+const engine = document.querySelector('#engine');
+const go = document.querySelector('#go');
+const statusLine = document.querySelector('output');
+const trips = [{duration:4069,result:'WrongTerminal',points:[[120,160],[133.29,160],[146.58,160],[159.86,160],[173.15,160],[186.44,160],[199.73,160],[213.01,160],[226.3,160],[239.59,160],[252.88,160],[266.16,160],[279.45,160],[292.74,160],[306.03,160],[319.31,160],[332.6,160],[345.89,160],[359.18,160],[372.46,159.87],[385.74,159.58],[399.02,159.08],[412.27,158.34],[425.5,157.32],[438.68,156],[451.81,154.38],[464.87,152.44],[477.85,150.16],[490.73,147.54],[503.48,144.56],[516.12,141.28],[528.65,137.74],[541.08,133.99],[553.45,130.09],[565.79,126.15],[578.15,122.25],[590.58,118.49],[603.1,114.94],[615.73,111.64],[628.48,108.65],[641.34,105.98],[654.32,103.69],[667.37,101.73],[680.5,100.08],[693.68,98.74],[706.91,97.72],[720.16,96.97],[733.43,96.45],[746.71,96.13],[760,96]]}, {duration:4069,result:'Delivered',points:[[120,160],[133.29,160],[146.58,160],[159.86,160],[173.15,160],[186.44,160],[199.73,160],[213.01,160],[226.3,160],[239.59,160],[252.88,160],[266.16,160],[279.45,160],[292.74,160],[306.03,160],[319.31,160],[332.6,160],[345.89,160],[359.18,160],[372.46,160.13],[385.74,160.42],[399.02,160.92],[412.27,161.66],[425.5,162.68],[438.68,164],[451.81,165.62],[464.87,167.56],[477.85,169.84],[490.73,172.46],[503.48,175.44],[516.12,178.72],[528.65,182.26],[541.08,186.01],[553.45,189.91],[565.79,193.85],[578.15,197.75],[590.58,201.51],[603.1,205.06],[615.73,208.36],[628.48,211.35],[641.34,214.02],[654.32,216.31],[667.37,218.27],[680.5,219.92],[693.68,221.26],[706.91,222.28],[720.16,223.03],[733.43,223.55],[746.71,223.87],[760,224]]}];
+const outcomes = {
+    WrongTerminal: 'Wrong stop · Shed / 車庫に到着 · 行き先が違います',
+    Delivered: 'Delivered · Pier / 埠頭に配達完了',
+    Loop: 'Loop / 循環経路'
+};
+function place(x, y, angle = 0) {
+    engine.setAttribute('transform', 'translate(' + x + ' ' + y + ') rotate(' + angle + ')');
+    viewport.scrollLeft = x / 880 * viewport.scrollWidth - viewport.clientWidth / 2;
+}
+function plan() {
+    button.disabled = false;
+    fork.setAttribute('aria-disabled', 'false');
+    go.textContent = 'Dispatch / 発車';
+    show(button.getAttribute('aria-pressed') === 'true');
+    place(...trips[0].points[0]);
+    viewport.scrollLeft = Math.min(viewport.scrollWidth - viewport.clientWidth,
+        fork.getBoundingClientRect().left - 16);
+}
+go.addEventListener('click', () => {
+    if (button.disabled) return plan();
+    const trip = trips[Number(button.getAttribute('aria-pressed') === 'true')];
+    button.disabled = go.disabled = true;
+    fork.setAttribute('aria-disabled', 'true');
+    statusLine.textContent = 'In transit / 輸送中';
+    const start = performance.now();
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function frame(now) {
+        const t = reduced ? 1 : Math.max(0, (now - start) / trip.duration);
+        const points = trip.points;
+        if (t >= 1) {
+            place(...points[points.length - 1]);
+            statusLine.textContent = outcomes[trip.result];
+            go.textContent = trip.result === 'Delivered' ? 'Play again / もう一度' : 'Retry / 再挑戦';
+            go.disabled = false;
+            go.focus({preventScroll:true});
+            return;
+        }
+        const index = t * (points.length - 1);
+        const i = Math.floor(index);
+        const [x, y] = points[i];
+        const dx = points[i + 1][0] - x, dy = points[i + 1][1] - y;
+        place(x + dx * (index - i), y + dy * (index - i), Math.atan2(dy, dx) * 180 / Math.PI);
+        requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+});
+plan();
 </script>
 </html>
