@@ -1,0 +1,12 @@
+{
+  "version": 1, "columns": 11, "rows": 5,
+  "start": "depot", "destination": "ferry",
+  "tracks": [
+    {"id": "depot", "x": 1, "y": 2, "first": "west"},
+    {"id": "west", "x": 3, "y": 2, "first": "mill", "second": "east"},
+    {"id": "mill", "x": 6, "y": 0},
+    {"id": "east", "x": 6, "y": 3, "first": "silo", "second": "ferry"},
+    {"id": "silo", "x": 9, "y": 4},
+    {"id": "ferry", "x": 9, "y": 1}
+  ]
+}

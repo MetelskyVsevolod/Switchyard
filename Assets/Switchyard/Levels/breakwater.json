@@ -1,0 +1,14 @@
+{
+  "version": 1, "columns": 11, "rows": 5,
+  "start": "dock", "destination": "beacon",
+  "tracks": [
+    {"id": "dock", "x": 1, "y": 2, "first": "inlet"},
+    {"id": "inlet", "x": 3, "y": 2, "first": "boatyard", "second": "lock"},
+    {"id": "boatyard", "x": 5, "y": 0},
+    {"id": "lock", "x": 5, "y": 2, "first": "spit", "second": "quay"},
+    {"id": "quay", "x": 8, "y": 0},
+    {"id": "spit", "x": 7, "y": 2, "first": "return", "second": "beacon"},
+    {"id": "return", "x": 5, "y": 4, "first": "inlet"},
+    {"id": "beacon", "x": 9, "y": 2}
+  ]
+}

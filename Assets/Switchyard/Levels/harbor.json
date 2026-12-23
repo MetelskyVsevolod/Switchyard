@@ -1,0 +1,10 @@
+{
+  "version": 1, "columns": 11, "rows": 5,
+  "start": "crane", "destination": "pier",
+  "tracks": [
+    {"id": "crane", "x": 1, "y": 2, "first": "fork"},
+    {"id": "fork", "x": 4, "y": 2, "first": "shed", "second": "pier"},
+    {"id": "shed", "x": 9, "y": 1},
+    {"id": "pier", "x": 9, "y": 3}
+  ]
+}

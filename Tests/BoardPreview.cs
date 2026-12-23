@@ -75,7 +75,7 @@ static class BoardPreview
 
     static void Main(string[] args)
     {
-        var board = Board.Harbor();
+        var board = BoardJson.Read(File.ReadAllText("Assets/Switchyard/Levels/harbor.json"));
         var plan = new TrainRun(board);
         var svg = Render(board, plan.Preview);
         if (args.Length == 0) { Console.Write(svg); return; }

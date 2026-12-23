@@ -106,8 +106,47 @@ class Check
         RejectJson(json.Substring(0, 24), "Invalid level");
     }
 
+    static void CheckLevel(string name, int switches, string winningRoute, int expectedLoops)
+    {
+        var json = System.IO.File.ReadAllText("Assets/Switchyard/Levels/" + name + ".json");
+        var board = BoardJson.Read(json);
+        var exported = BoardJson.Write(board);
+        Assert(BoardJson.Write(BoardJson.Read(exported)) == exported, name + " round trip");
+        if (name == "harbor")
+            Assert(exported == BoardJson.Write(Board.Harbor()), "Tutorial matches built-in board");
+
+        var choices = new List<string>();
+        foreach (var id in board.Yard.TrackIds)
+            if (board.Yard.IsSwitch(id)) choices.Add(id);
+        Assert(choices.Count == switches, name + " switch count");
+        int wins = 0, loops = 0;
+        for (int mask = 0; mask < (1 << switches); mask++)
+        {
+            var run = new TrainRun(board);
+            for (int i = 0; i < switches; i++)
+            {
+                if ((mask & (1 << i)) == 0) continue;
+                var cell = board[choices[i]];
+                Assert(run.TryToggle(cell.X, cell.Y), name + " toggle " + choices[i]);
+            }
+            Assert(run.Depart() && run.Duration > 0 && run.Duration < 30, name + " finite trip");
+            run.Advance(run.Duration);
+            Assert(run.Phase == RunPhase.Arrived && run.Result == run.Preview.Result, name + " arrival");
+            if (run.Result == Outcome.Loop) loops++;
+            if (run.Result != Outcome.Delivered) continue;
+            wins++;
+            var goal = board[board.Yard.Destination];
+            Assert(run.X == goal.X && run.Y == goal.Y, name + " destination");
+            Assert(string.Join("/", run.Preview.Route) == winningRoute, name + " winning stops");
+        }
+        Assert(wins == 1 && loops == expectedLoops, name + " outcome counts");
+    }
+
     static void Main()
     {
+        CheckLevel("harbor", 1, "crane/fork/pier", 0);
+        CheckLevel("freight", 2, "depot/west/east/ferry", 0);
+        CheckLevel("breakwater", 3, "dock/inlet/lock/spit/beacon", 1);
         CheckJson();
         CheckBoard();
         CheckTrain();

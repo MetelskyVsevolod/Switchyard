@@ -31,6 +31,18 @@ bash Tests/preview.sh --interactive > Docs/index.html
 python3 Tests/preview.py
 ```
 
+## Puzzles / ステージ一覧
+
+| Level / ステージ | Goal / 目的地 | Switches / 分岐器 |
+| --- | --- | ---: |
+| [Harbor / 港](Assets/Switchyard/Levels/harbor.json) | Pier / 埠頭 | 1 |
+| [Freight / 貨物線](Assets/Switchyard/Levels/freight.json) | Ferry / フェリー乗り場 | 2 |
+| [Breakwater / 防波堤](Assets/Switchyard/Levels/breakwater.json) | Beacon / 灯台 | 3 |
+
+The offline demo loads Harbor at generation time. Run `bash Tests/run.sh` to dispatch all 14 switch combinations across the three boards. Each has one winning configuration. Breakwater also has a return track that can trap the train in a loop.
+
+オフライン版は生成時に「港」を読み込みます。`bash Tests/run.sh` で全 3 ステージの分岐器の組み合わせ 14 通りを検証できます。各ステージの正解は 1 通りです。「防波堤」では戻り線に入ると列車が同じ場所を巡ります。
+
 ## Level files / ステージファイル
 
 `BoardJson.Read(json)` loads a version 1 board. Each track needs an ID and zero-based coordinates. Omit both exits for a terminal, use `first` for the default link and add `second` for a switch. `BoardJson.Write(board)` exports tracks in ordinal ID order. A level stores the layout only. Switch selections and train progress belong to the current run.
