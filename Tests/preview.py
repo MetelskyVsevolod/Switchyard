@@ -31,7 +31,7 @@ with sync_playwright() as playwright:
         go = page.locator("#go")
         engine = page.locator("#engine")
         go.press("Enter")
-        assert button.is_disabled() and go.is_disabled()
+        assert button.is_disabled() and go.is_disabled() and page.locator("select").is_disabled()
         page.wait_for_function("document.querySelector('#engine').transform.baseVal[0].matrix.e > 150")
         fork.tap()
         assert button.get_attribute("aria-pressed") == "false"
@@ -51,6 +51,27 @@ with sync_playwright() as playwright:
         go.click()
         check(True)
         assert button.is_enabled()
+        page.emulate_media(reduced_motion="reduce")
+        for index, count, win, goal in [(0, 1, 1, "Pier"), (1, 2, 3, "Ferry"), (2, 3, 5, "Beacon")]:
+            page.select_option("select", index=index)
+            switches = page.locator("#controls button")
+            assert switches.count() == count
+            for mask in range(1 << count):
+                for i in range(count):
+                    control = switches.nth(i)
+                    if (control.get_attribute("aria-pressed") == "true") != bool(mask & (1 << i)):
+                        control.press("Space")
+                expected = "Delivered" if mask == win else "Loop" if index == 2 and mask == 1 else "Wrong stop"
+                go.click()
+                page.wait_for_function("!document.querySelector('#go').disabled", timeout=2000)
+                result = page.locator("output").inner_text()
+                assert result.startswith(expected), (index, mask, result)
+                if mask == win:
+                    assert goal in result
+                assert switches.first.is_disabled()
+                go.tap()
+                assert switches.first.is_enabled()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.close()
     browser.close()
-print("Harbor preview passed at 360 and 1100 pixels")
+print("All 14 routes passed at 360 and 1100 pixels")

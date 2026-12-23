@@ -12,53 +12,97 @@ h1{margin:0;font-size:clamp(1.3rem,4vw,2.1rem)}
 header strong{color:#68eec2}
 section{overflow-x:auto;scrollbar-color:#ffc345 #132e3a}
 svg{display:block;width:100%;min-width:700px}
-#stop-fork{cursor:pointer}
-#stop-fork path{pointer-events:none}
-#stop-fork:hover circle{stroke:#ffc345}
+.switch{cursor:pointer}
+.switch path{pointer-events:none}
+.switch:hover circle{stroke:#ffc345}
 button{cursor:pointer;border:0;border-radius:6px;padding:1rem;background:#ffc345;color:#132e3a;font:inherit;font-weight:bold}
 #go{background:#68eec2}
-button:disabled,#stop-fork[aria-disabled=true]{cursor:default;opacity:.65}
+button:disabled,.switch[aria-disabled=true]{cursor:default;opacity:.65}
 button:focus-visible{outline:3px solid white;outline-offset:4px}
+select{font:inherit;color:inherit;background:#173f4b;border:1px solid #76beb9;padding:.6rem;border-radius:5px}
+#controls{display:flex;gap:.5rem;flex-wrap:wrap}
+#controls button{padding:.7rem}
+button[aria-pressed=true]{box-shadow:inset 0 -5px #a15519;background:#ffe1a2}
+#engine{pointer-events:none}
 output{font-weight:bold;line-height:1.7}
 </style>
 <main>
 <header><h1>Switchyard <span lang="ja">港の操車場</span></h1>
-<strong>Destination · Pier / <span lang="ja">目的地は埠頭</span></strong></header>
-<section aria-label="Harbor tracks / 港の線路">
-<!-- board -->
-</section>
+<select aria-label="Puzzle / ステージ">
+<option>1 · Harbor / 港</option>
+<option>2 · Freight / 貨物線</option>
+<option>3 · Breakwater / 防波堤</option>
+</select>
+<strong></strong></header>
+<!-- boards -->
+<section aria-label="Railway / 線路"></section>
 <footer>
-<button type="button" aria-pressed="false">Divert train / <span lang="ja">分岐器を切り替える</span></button>
+<div id="controls"></div>
 <output aria-live="polite"></output>
 <button id="go" type="button">Dispatch / 発車</button>
 </footer>
 </main>
 <script>
-const button = document.querySelector('button');
-const fork = document.querySelector('#stop-fork');
-const routes = ['DIRECT_RAILS', 'DIVERTED_RAILS'];
-function show(diverted) {
-    const rails = routes[Number(diverted)].split(' ');
-    document.querySelectorAll('g[id^="rail-"]').forEach(rail => {
+const puzzles = [PUZZLES];
+const select = document.querySelector('select');
+const viewport = document.querySelector('section');
+const controls = document.querySelector('#controls');
+const statusLine = document.querySelector('output');
+const go = document.querySelector('#go');
+const stop = id => viewport.querySelector('#stop-' + id);
+const label = id => stop(id).querySelector('text').textContent;
+let puzzle, engine, mask, locked;
+function show() {
+    const route = puzzle.routes[mask];
+    const rails = route.rails.split(' ');
+    viewport.querySelectorAll('g[id^="rail-"]').forEach(rail => {
         rail.setAttribute('color', rails.includes(rail.id) ? '#ffc345' : '#9badad');
     });
-    fork.querySelector('path').setAttribute('transform', diverted ? 'scale(1 -1)' : 'scale(1 1)');
-    button.setAttribute('aria-pressed', String(diverted));
-    const terminal = rails[rails.length - 1].split('-').pop();
-    const name = document.querySelector('#stop-' + terminal + ' text').textContent;
-    document.querySelector('output').textContent = 'Route / 経路 → ' + name;
+    puzzle.switches.forEach(({id, exits}, i) => {
+        const selected = (mask >> i) & 1;
+        const point = stop(id);
+        const exit = stop(exits[selected]);
+        const dy = exit.transform.baseVal[0].matrix.f - point.transform.baseVal[0].matrix.f;
+        point.querySelector('path').setAttribute('d', 'M-9 0H0L9 ' + Math.sign(dy) * 7);
+        const button = controls.children[i];
+        button.setAttribute('aria-pressed', String(Boolean(selected)));
+        button.textContent = label(id) + ' → ' + label(exits[selected]);
+    });
+    statusLine.textContent = (route.trip.result === 'Loop' ? 'Loop / 循環 → ' : 'Route / 経路 → ') + label(route.end);
 }
-function toggle() { if (!button.disabled) show(button.getAttribute('aria-pressed') !== 'true'); }
-button.addEventListener('click', toggle);
-fork.addEventListener('click', toggle);
-const viewport = document.querySelector('section');
-const engine = document.querySelector('#engine');
-const go = document.querySelector('#go');
-const statusLine = document.querySelector('output');
-const trips = [FIRST_TRIP, SECOND_TRIP];
+function lock(value) {
+    locked = value;
+    puzzle.switches.forEach(({id}, i) => {
+        controls.children[i].disabled = value;
+        stop(id).setAttribute('aria-disabled', String(value));
+    });
+}
+function loadBoard() {
+    puzzle = puzzles[select.selectedIndex];
+    mask = 0;
+    viewport.replaceChildren(document.querySelectorAll('template')[select.selectedIndex].content.cloneNode(true));
+    engine = viewport.querySelector('#engine');
+    document.querySelector('strong').textContent = 'Goal / 目的地 · ' + label(puzzle.goal);
+    controls.replaceChildren();
+    puzzle.switches.forEach(({id}, i) => {
+        const point = stop(id);
+        const button = document.createElement('button');
+        controls.append(button);
+        point.classList.add('switch');
+        function toggle() {
+            if (locked) return;
+            mask ^= 1 << i;
+            show();
+            viewport.scrollLeft = point.transform.baseVal[0].matrix.e / 880 * viewport.scrollWidth - viewport.clientWidth / 2;
+        }
+        button.addEventListener('click', toggle);
+        point.addEventListener('click', toggle);
+    });
+    plan();
+}
 const outcomes = {
-    WrongTerminal: 'Wrong stop · Shed / 車庫に到着 · 行き先が違います',
-    Delivered: 'Delivered · Pier / 埠頭に配達完了',
+    WrongTerminal: 'Wrong stop / 行き先が違います',
+    Delivered: 'Delivered / 配達完了',
     Loop: 'Loop / 循環経路'
 };
 function place(x, y, angle = 0) {
@@ -66,19 +110,18 @@ function place(x, y, angle = 0) {
     viewport.scrollLeft = x / 880 * viewport.scrollWidth - viewport.clientWidth / 2;
 }
 function plan() {
-    button.disabled = false;
-    fork.setAttribute('aria-disabled', 'false');
+    lock(false);
     go.textContent = 'Dispatch / 発車';
-    show(button.getAttribute('aria-pressed') === 'true');
-    place(...trips[0].points[0]);
-    viewport.scrollLeft = Math.min(viewport.scrollWidth - viewport.clientWidth,
-        fork.getBoundingClientRect().left - 16);
+    show();
+    place(...puzzle.routes[0].trip.points[0]);
+    viewport.scrollLeft = 0;
 }
 go.addEventListener('click', () => {
-    if (button.disabled) return plan();
-    const trip = trips[Number(button.getAttribute('aria-pressed') === 'true')];
-    button.disabled = go.disabled = true;
-    fork.setAttribute('aria-disabled', 'true');
+    if (locked) return plan();
+    const route = puzzle.routes[mask];
+    const trip = route.trip;
+    lock(true);
+    select.disabled = go.disabled = true;
     statusLine.textContent = 'In transit / 輸送中';
     const start = performance.now();
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -87,9 +130,9 @@ go.addEventListener('click', () => {
         const points = trip.points;
         if (t >= 1) {
             place(...points[points.length - 1]);
-            statusLine.textContent = outcomes[trip.result];
+            statusLine.textContent = outcomes[trip.result] + ' · ' + label(route.end);
             go.textContent = trip.result === 'Delivered' ? 'Play again / もう一度' : 'Retry / 再挑戦';
-            go.disabled = false;
+            select.disabled = go.disabled = false;
             go.focus({preventScroll:true});
             return;
         }
@@ -102,6 +145,7 @@ go.addEventListener('click', () => {
     }
     requestAnimationFrame(frame);
 });
-plan();
+select.addEventListener('change', loadBoard);
+loadBoard();
 </script>
 </html>

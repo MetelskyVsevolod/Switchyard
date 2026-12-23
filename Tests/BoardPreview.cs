@@ -100,25 +100,54 @@ static class BoardPreview
         return FormattableString.Invariant($"{{duration:{duration * 1000:0},result:'{run.Result}',points:[{string.Join(",", points)}]}}");
     }
 
+    // Precompute only the small, bundled puzzles. No level parser or solver runs in the browser.
+    static string Puzzle(Board board)
+    {
+        var ids = new List<string>();
+        var switches = new List<string>();
+        foreach (var id in board.Yard.TrackIds)
+        {
+            if (!board.Yard.IsSwitch(id)) continue;
+            ids.Add(id);
+            var track = board.Yard[id];
+            switches.Add($"{{id:'{id}',exits:['{track.First}','{track.Second}']}}");
+        }
+        if (ids.Count > 8) throw new InvalidOperationException("Too many preview combinations");
+        var trips = new List<string>();
+        for (int mask = 0; mask < (1 << ids.Count); mask++)
+        {
+            var run = new TrainRun(board);
+            for (int i = 0; i < ids.Count; i++)
+            {
+                var cell = board[ids[i]];
+                if ((mask & (1 << i)) != 0) run.TryToggle(cell.X, cell.Y);
+            }
+            var route = run.Preview.Route;
+            trips.Add($"{{rails:'{RailIds(run.Preview)}',end:'{route[route.Count - 1]}',trip:{Trip(run)}}}");
+        }
+        return "{goal:'" + board.Yard.Destination + "',switches:[" + string.Join(",", switches) +
+               "],routes:[\n" + string.Join(",\n", trips) + "]}";
+    }
+
     static void Main(string[] args)
     {
-        string name = args.Length == 0 || args[0] == "--interactive" ? "harbor" : args[0];
-        if (args.Length > 1 || (name != "harbor" && name != "freight" && name != "breakwater"))
+        string name = args.Length == 0 ? "harbor" : args[0];
+        var names = new[] { "harbor", "freight", "breakwater" };
+        if (args.Length > 1 || (name != "--interactive" && Array.IndexOf(names, name) < 0))
             throw new ArgumentException("Usage: Tests/preview.sh [harbor|freight|breakwater|--interactive]");
-        var board = Load(name);
-        var plan = new TrainRun(board);
-        var svg = Render(name, board, plan.Preview);
-        if (args.Length == 0 || args[0] != "--interactive") { Console.Write(svg); return; }
-
-        var fork = board["fork"];
-        var direct = plan.Preview;
-        string firstTrip = Trip(plan);
-        if (!plan.Retry() || !plan.TryToggle(fork.X, fork.Y)) throw new InvalidOperationException("Missing fork");
+        var templates = new StringBuilder();
+        var puzzles = new List<string>();
+        foreach (var key in names)
+        {
+            if (name != "--interactive" && key != name) continue;
+            var board = Load(key);
+            var svg = Render(key, board, new TrainRun(board).Preview);
+            if (name == key) { Console.Write(svg); return; }
+            templates.AppendLine("<template>" + svg.TrimEnd() + "</template>");
+            puzzles.Add(Puzzle(board));
+        }
         Console.Write(File.ReadAllText("Tools/Preview.html")
-            .Replace("<!-- board -->", svg.TrimEnd())
-            .Replace("FIRST_TRIP", firstTrip)
-            .Replace("SECOND_TRIP", Trip(plan))
-            .Replace("DIRECT_RAILS", RailIds(direct))
-            .Replace("DIVERTED_RAILS", RailIds(plan.Preview)));
+            .Replace("<!-- boards -->", templates.ToString().TrimEnd())
+            .Replace("PUZZLES", string.Join(",\n", puzzles)));
     }
 }
