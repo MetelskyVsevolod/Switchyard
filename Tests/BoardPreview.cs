@@ -4,18 +4,31 @@ using System.IO;
 using System.Text;
 using Switchyard;
 
-// Render the tutorial from the same cells and links that Dispatch traverses.
+// Render the bundled boards from the same cells and links that Dispatch traverses.
 static class BoardPreview
 {
     static int X(Board.Cell c) { return 40 + c.X * 80; }
     static int Y(Board.Cell c) { return 32 + c.Y * 64; }
 
-    static string Render(Board board, Dispatch route)
+    static readonly Dictionary<string, string> Labels = new Dictionary<string, string> {
+        {"crane","Crane / クレーン"}, {"fork","Switch / 分岐器"}, {"shed","Shed / 車庫"}, {"pier","Pier / 埠頭"},
+        {"depot","Depot / 車両基地"}, {"west","West / 西"}, {"east","East / 東"}, {"mill","Mill / 工場"},
+        {"silo","Silo / サイロ"}, {"ferry","Ferry / フェリー"}, {"dock","Dock / ドック"},
+        {"inlet","Inlet / 入江"}, {"boatyard","Yard / 造船所"}, {"lock","Lock / 水門"},
+        {"quay","Quay / 岸壁"}, {"spit","Spit / 砂州"}, {"return","Return / 戻り線"}, {"beacon","Beacon / 灯台"}
+    };
+
+    static Board Load(string name)
+    {
+        return BoardJson.Read(File.ReadAllText("Assets/Switchyard/Levels/" + name + ".json"));
+    }
+
+    static string Render(string name, Board board, Dispatch route)
     {
         var rails = new StringBuilder();
         var stops = new StringBuilder();
-        var active = new HashSet<string>(route.Route);
-        foreach (var id in new[] { "crane", "fork", "shed", "pier" })
+        var active = new HashSet<string>(RailIds(route).Split(' '));
+        foreach (var id in board.Yard.TrackIds)
         {
             var a = board[id];
             foreach (var next in new[] { board.Yard[id].First, board.Yard[id].Second })
@@ -24,7 +37,7 @@ static class BoardPreview
                 var b = board[next];
                 string path = string.Format("M{0} {1} C{2} {1} {2} {3} {4} {3}",
                     X(a), Y(a), (X(a) + X(b)) / 2, Y(b), X(b));
-                bool selected = active.Contains(id) && active.Contains(next);
+                bool selected = active.Contains("rail-" + id + "-" + next);
                 rails.AppendFormat("<g id='rail-{0}-{1}' color='{2}'>\n", id, next, selected ? "#ffc345" : "#9badad");
                 rails.AppendFormat("<path d='{0}' stroke='#8b806a' stroke-width='25'/>\n", path);
                 rails.AppendFormat("<path d='{0}' stroke='#55473e' stroke-width='24' stroke-dasharray='5 7'/>\n", path);
@@ -33,19 +46,33 @@ static class BoardPreview
                 rails.AppendFormat("<path d='{0}' stroke='#37424a' stroke-width='6'/></g>\n", path);
             }
 
-            string label = id == "crane" ? "Crane / クレーン" : id == "fork" ? "Switch / 分岐器" :
-                           id == "shed" ? "Shed / 車庫" : "Pier / 埠頭";
+            string label = Labels[id];
             stops.AppendFormat("<g id='stop-{0}' transform='translate({1} {2})'>\n", id, X(a), Y(a));
             if (id != board.Yard.Start)
                 stops.AppendFormat("<circle r='16' fill='#132e3a' stroke='{0}' stroke-width='5'/>\n",
                     id == board.Yard.Destination ? "#42edb4" : "#fff0cb");
             if (board.Yard.IsSwitch(id))
-                stops.Append("<path d='M-9 0H0L9 -7' stroke='#ffc345' stroke-width='4' fill='none'/>\n");
+            {
+                int direction = Math.Sign(board[board.Yard[id].First].Y - a.Y);
+                stops.Append("<path d='M-9 0H0L9 " + (direction * 7) + "' stroke='#ffc345' stroke-width='4' fill='none'/>\n");
+            }
+            // Offset signs away from the breakwater return track.
+            int shift = id == "inlet" ? -14 : id == "spit" ? 14 : id == "boatyard" ? 30 : 0;
+            if (shift != 0) stops.AppendFormat("<g transform='translate({0} 0)'>", shift);
             stops.Append("<rect x='-69' y='25' width='138' height='31' rx='6' fill='#132e3a'/>\n");
-            stops.AppendFormat("<text y='46' text-anchor='middle' font-family='sans-serif' font-weight='bold' font-size='15' fill='#fff3d6'>{0}</text></g>\n", label);
+            stops.AppendFormat("<text y='46' text-anchor='middle' font-family='sans-serif' font-weight='bold' font-size='15' fill='#fff3d6'>{0}</text>", label);
+            if (shift != 0) stops.Append("</g>");
+            stops.Append("</g>\n");
         }
         var start = board[board.Yard.Start];
-        return File.ReadAllText("Tools/Harbor.svg").Replace("<!-- rails -->", rails.ToString())
+        string title = name == "harbor" ? "Crane to pier / クレーンから埠頭へ" :
+                       name == "freight" ? "Freight / 貨物線" : "Breakwater / 防波堤";
+        return File.ReadAllText("Tools/Harbor.svg")
+            .Replace("BOARD_TITLE", title)
+            .Replace("<!-- shore -->", File.ReadAllText("Tools/" + name + "-shore.svgpart").TrimEnd())
+            .Replace("WAREHOUSE", name == "breakwater" ? "642 253" : "650 5")
+            .Replace("VESSEL", name == "harbor" ? "664 345" : "170 333")
+            .Replace("<!-- rails -->", rails.ToString())
             .Replace("START_CELL", X(start) + " " + Y(start))
             .Replace("<!-- stops -->", stops.ToString());
     }
@@ -75,12 +102,13 @@ static class BoardPreview
 
     static void Main(string[] args)
     {
-        var board = BoardJson.Read(File.ReadAllText("Assets/Switchyard/Levels/harbor.json"));
+        string name = args.Length == 0 || args[0] == "--interactive" ? "harbor" : args[0];
+        if (args.Length > 1 || (name != "harbor" && name != "freight" && name != "breakwater"))
+            throw new ArgumentException("Usage: Tests/preview.sh [harbor|freight|breakwater|--interactive]");
+        var board = Load(name);
         var plan = new TrainRun(board);
-        var svg = Render(board, plan.Preview);
-        if (args.Length == 0) { Console.Write(svg); return; }
-        if (args.Length != 1 || args[0] != "--interactive")
-            throw new ArgumentException("Usage: Tests/preview.sh [--interactive]");
+        var svg = Render(name, board, plan.Preview);
+        if (args.Length == 0 || args[0] != "--interactive") { Console.Write(svg); return; }
 
         var fork = board["fork"];
         var direct = plan.Preview;

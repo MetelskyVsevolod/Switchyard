@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 880 380">
+<title>Breakwater / 防波堤</title>
+<defs>
+  <pattern id="sea" width="88" height="38" patternUnits="userSpaceOnUse">
+    <rect width="88" height="38" fill="#248c97"/>
+    <path d="M7 9h19m22 15h26m-39 0h6" stroke="#66c7bc" stroke-width="2" stroke-linecap="round"/>
+    <path d="M16 31h12m35-26h18" stroke="#197687" stroke-width="3"/>
+  </pattern>
+  <pattern id="paving" width="60" height="60" patternUnits="userSpaceOnUse">
+    <rect width="60" height="60" fill="#ded5b7"/>
+    <path d="M0 60V0H60" fill="none" stroke="#cfc7aa" stroke-width="2"/>
+    <path d="M16 11h5m23 30h6" stroke="#d4caac" stroke-width="3"/>
+  </pattern>
+  <pattern id="edge" width="22" height="10" patternUnits="userSpaceOnUse">
+    <rect width="22" height="10" fill="#394852"/>
+    <path d="M0 12L12 0" stroke="#ffba48" stroke-width="8"/>
+  </pattern>
+  <g id="box">
+    <rect x="3" y="4" width="56" height="24" fill="#344853" opacity=".25"/>
+    <rect width="56" height="23" rx="2" fill="currentColor" stroke="#273e4a" stroke-width="2"/>
+    <path d="M5 4h46" stroke="#fff" opacity=".45" stroke-width="3"/>
+    <path d="M8 9v10m8-10v10m8-10v10m8-10v10m8-10v10m8-10v10" stroke="#293746" stroke-width="3" opacity=".32"/>
+  </g>
+  <g id="bollard"><ellipse cx="2" cy="4" rx="7" ry="6" fill="#192e3c"/><circle r="6" fill="#657077" stroke="#243946" stroke-width="2"/></g>
+  <g id="wheel"><circle r="7" fill="#162d39"/><circle r="3" fill="#92a1a1"/></g>
+</defs>
+<rect width="880" height="380" fill="url(#sea)"/>
+<path d="M-10 278H345V372H554V338H890V-10H-10Z" fill="#29424d" stroke="#225865" stroke-width="12"/>
+<path d="M-10 266H345V360H554V326H890V-10H-10Z" fill="url(#paving)" stroke="#9e937b" stroke-width="5"/>
+<path d="M0 258H337M355 352H545M566 318H628" stroke="url(#edge)" stroke-width="8"/>
+<use xlink:href="#bollard" x="60" y="258"/><use xlink:href="#bollard" x="272" y="258"/>
+<path d="M767 116L783 29H805L821 116Z" fill="#fff1cf" stroke="#243946" stroke-width="4"/>
+<path d="M777 55H810L814 78H773Z" fill="#dc5842"/>
+<path d="M775 29L794 9L813 29Z" fill="#ffbf46" stroke="#243946" stroke-width="4"/>
+<path d="M15 124H346Q391 124 428 100L499 54H625" stroke="#f8efd3" stroke-dasharray="22 12" stroke-width="3" fill="none"/>
+<g transform="translate(24 13)" color="#ef6d43">
+  <use xlink:href="#box"/><use xlink:href="#box" y="29" color="#338994"/>
+  <use xlink:href="#box" x="66" color="#ecac39"/><use xlink:href="#box" x="66" y="29"/>
+</g>
+<g transform="translate(190 22)" stroke="#39404a" stroke-width="3" stroke-linejoin="round">
+  <path d="M-36 89L-12 28H12L36 89H22L0 48L-22 89Z" fill="#dd822b"/>
+  <path d="M-36 89h19m34 0h19" stroke-width="8"/>
+  <path d="M-27 27L4-13L98 12Z" fill="none"/>
+  <path d="M-37 18L105 5V18L-37 31Z" fill="#ffba38"/>
+  <path d="M70 22V51m20-31v31" fill="none"/>
+  <rect x="-17" y="9" width="34" height="27" fill="#ffce51"/>
+  <path d="M-10 18H8v10h-18Z" fill="#436274"/>
+  <use xlink:href="#box" x="52" y="51" color="#d95539"/>
+</g>
+<g transform="translate(642 253)">
+  <path d="M6 14H211V79H6Z" fill="#394752" opacity=".3"/>
+  <path d="M0 20H202V70H0Z" fill="#aa5438" stroke="#40363a" stroke-width="3"/>
+  <path d="M-5 0H207V36H-5Z" fill="#344f5a" stroke="#223746" stroke-width="3"/>
+  <path d="M-4 15H206" stroke="#61808a" stroke-width="6"/>
+  <path d="M15 70V43H52V70M147 70V43H184V70" fill="#293948"/>
+  <path d="M64 70V43H136V70" fill="#1d303a"/>
+</g>
+<g transform="translate(170 333)">
+  <path d="M-128 2Q-99-26-70-26H122L109 25H-78Q-109 24-128 2Z" fill="#1b4454" stroke="#a0ddd0" stroke-width="4"/>
+  <path d="M-117 0L-78-18H113L103 16H-78Z" fill="#ebd6af"/>
+  <use xlink:href="#box" x="-77" y="-12" color="#e36439"/>
+  <use xlink:href="#box" x="-15" y="-12" color="#dc9e25"/>
+  <rect x="56" y="-18" width="36" height="36" rx="4" fill="#fff1d4" stroke="#304d5a" stroke-width="3"/>
+  <path d="M63-12V12M79-9V9" stroke="#366379" stroke-width="6"/>
+</g>
+<g fill="none"><g id='rail-dock-inlet' color='#ffc345'>
+<path d='M120 160 C200 160 200 160 280 160' stroke='#8b806a' stroke-width='25'/>
+<path d='M120 160 C200 160 200 160 280 160' stroke='#55473e' stroke-width='24' stroke-dasharray='5 7'/>
+<path d='M120 160 C200 160 200 160 280 160' stroke='#233843' stroke-width='17'/>
+<path d='M120 160 C200 160 200 160 280 160' stroke='currentColor' stroke-width='12'/>
+<path d='M120 160 C200 160 200 160 280 160' stroke='#37424a' stroke-width='6'/></g>
+<g id='rail-inlet-boatyard' color='#ffc345'>
+<path d='M280 160 C360 160 360 32 440 32' stroke='#8b806a' stroke-width='25'/>
+<path d='M280 160 C360 160 360 32 440 32' stroke='#55473e' stroke-width='24' stroke-dasharray='5 7'/>
+<path d='M280 160 C360 160 360 32 440 32' stroke='#233843' stroke-width='17'/>
+<path d='M280 160 C360 160 360 32 440 32' stroke='currentColor' stroke-width='12'/>
+<path d='M280 160 C360 160 360 32 440 32' stroke='#37424a' stroke-width='6'/></g>
+<g id='rail-inlet-lock' color='#9badad'>
+<path d='M280 160 C360 160 360 160 440 160' stroke='#8b806a' stroke-width='25'/>
+<path d='M280 160 C360 160 360 160 440 160' stroke='#55473e' stroke-width='24' stroke-dasharray='5 7'/>
+<path d='M280 160 C360 160 360 160 440 160' stroke='#233843' stroke-width='17'/>
+<path d='M280 160 C360 160 360 160 440 160' stroke='currentColor' stroke-width='12'/>
+<path d='M280 160 C360 160 360 160 440 160' stroke='#37424a' stroke-width='6'/></g>
+<g id='rail-lock-spit' color='#9badad'>
+<path d='M440 160 C520 160 520 160 600 160' stroke='#8b806a' stroke-width='25'/>
+<path d='M440 160 C520 160 520 160 600 160' stroke='#55473e' stroke-width='24' stroke-dasharray='5 7'/>
+<path d='M440 160 C520 160 520 160 600 160' stroke='#233843' stroke-width='17'/>
+<path d='M440 160 C520 160 520 160 600 160' stroke='currentColor' stroke-width='12'/>
+<path d='M440 160 C520 160 520 160 600 160' stroke='#37424a' stroke-width='6'/></g>
+<g id='rail-lock-quay' color='#9badad'>
+<path d='M440 160 C560 160 560 32 680 32' stroke='#8b806a' stroke-width='25'/>
+<path d='M440 160 C560 160 560 32 680 32' stroke='#55473e' stroke-width='24' stroke-dasharray='5 7'/>
+<path d='M440 160 C560 160 560 32 680 32' stroke='#233843' stroke-width='17'/>
+<path d='M440 160 C560 160 560 32 680 32' stroke='currentColor' stroke-width='12'/>
+<path d='M440 160 C560 160 560 32 680 32' stroke='#37424a' stroke-width='6'/></g>
+<g id='rail-spit-return' color='#9badad'>
+<path d='M600 160 C520 160 520 288 440 288' stroke='#8b806a' stroke-width='25'/>
+<path d='M600 160 C520 160 520 288 440 288' stroke='#55473e' stroke-width='24' stroke-dasharray='5 7'/>
+<path d='M600 160 C520 160 520 288 440 288' stroke='#233843' stroke-width='17'/>
+<path d='M600 160 C520 160 520 288 440 288' stroke='currentColor' stroke-width='12'/>
+<path d='M600 160 C520 160 520 288 440 288' stroke='#37424a' stroke-width='6'/></g>
+<g id='rail-spit-beacon' color='#9badad'>
+<path d='M600 160 C680 160 680 160 760 160' stroke='#8b806a' stroke-width='25'/>
+<path d='M600 160 C680 160 680 160 760 160' stroke='#55473e' stroke-width='24' stroke-dasharray='5 7'/>
+<path d='M600 160 C680 160 680 160 760 160' stroke='#233843' stroke-width='17'/>
+<path d='M600 160 C680 160 680 160 760 160' stroke='currentColor' stroke-width='12'/>
+<path d='M600 160 C680 160 680 160 760 160' stroke='#37424a' stroke-width='6'/></g>
+<g id='rail-return-inlet' color='#9badad'>
+<path d='M440 288 C360 288 360 160 280 160' stroke='#8b806a' stroke-width='25'/>
+<path d='M440 288 C360 288 360 160 280 160' stroke='#55473e' stroke-width='24' stroke-dasharray='5 7'/>
+<path d='M440 288 C360 288 360 160 280 160' stroke='#233843' stroke-width='17'/>
+<path d='M440 288 C360 288 360 160 280 160' stroke='currentColor' stroke-width='12'/>
+<path d='M440 288 C360 288 360 160 280 160' stroke='#37424a' stroke-width='6'/></g>
+</g>
+<g id='stop-dock' transform='translate(120 160)'>
+<rect x='-69' y='25' width='138' height='31' rx='6' fill='#132e3a'/>
+<text y='46' text-anchor='middle' font-family='sans-serif' font-weight='bold' font-size='15' fill='#fff3d6'>Dock / ドック</text></g>
+<g id='stop-inlet' transform='translate(280 160)'>
+<circle r='16' fill='#132e3a' stroke='#fff0cb' stroke-width='5'/>
+<path d='M-9 0H0L9 -7' stroke='#ffc345' stroke-width='4' fill='none'/>
+<g transform='translate(-14 0)'><rect x='-69' y='25' width='138' height='31' rx='6' fill='#132e3a'/>
+<text y='46' text-anchor='middle' font-family='sans-serif' font-weight='bold' font-size='15' fill='#fff3d6'>Inlet / 入江</text></g></g>
+<g id='stop-boatyard' transform='translate(440 32)'>
+<circle r='16' fill='#132e3a' stroke='#fff0cb' stroke-width='5'/>
+<g transform='translate(30 0)'><rect x='-69' y='25' width='138' height='31' rx='6' fill='#132e3a'/>
+<text y='46' text-anchor='middle' font-family='sans-serif' font-weight='bold' font-size='15' fill='#fff3d6'>Yard / 造船所</text></g></g>
+<g id='stop-lock' transform='translate(440 160)'>
+<circle r='16' fill='#132e3a' stroke='#fff0cb' stroke-width='5'/>
+<path d='M-9 0H0L9 0' stroke='#ffc345' stroke-width='4' fill='none'/>
+<rect x='-69' y='25' width='138' height='31' rx='6' fill='#132e3a'/>
+<text y='46' text-anchor='middle' font-family='sans-serif' font-weight='bold' font-size='15' fill='#fff3d6'>Lock / 水門</text></g>
+<g id='stop-quay' transform='translate(680 32)'>
+<circle r='16' fill='#132e3a' stroke='#fff0cb' stroke-width='5'/>
+<rect x='-69' y='25' width='138' height='31' rx='6' fill='#132e3a'/>
+<text y='46' text-anchor='middle' font-family='sans-serif' font-weight='bold' font-size='15' fill='#fff3d6'>Quay / 岸壁</text></g>
+<g id='stop-spit' transform='translate(600 160)'>
+<circle r='16' fill='#132e3a' stroke='#fff0cb' stroke-width='5'/>
+<path d='M-9 0H0L9 7' stroke='#ffc345' stroke-width='4' fill='none'/>
+<g transform='translate(14 0)'><rect x='-69' y='25' width='138' height='31' rx='6' fill='#132e3a'/>
+<text y='46' text-anchor='middle' font-family='sans-serif' font-weight='bold' font-size='15' fill='#fff3d6'>Spit / 砂州</text></g></g>
+<g id='stop-return' transform='translate(440 288)'>
+<circle r='16' fill='#132e3a' stroke='#fff0cb' stroke-width='5'/>
+<rect x='-69' y='25' width='138' height='31' rx='6' fill='#132e3a'/>
+<text y='46' text-anchor='middle' font-family='sans-serif' font-weight='bold' font-size='15' fill='#fff3d6'>Return / 戻り線</text></g>
+<g id='stop-beacon' transform='translate(760 160)'>
+<circle r='16' fill='#132e3a' stroke='#42edb4' stroke-width='5'/>
+<rect x='-69' y='25' width='138' height='31' rx='6' fill='#132e3a'/>
+<text y='46' text-anchor='middle' font-family='sans-serif' font-weight='bold' font-size='15' fill='#fff3d6'>Beacon / 灯台</text></g>
+
+<g id="engine" transform="translate(120 160)">
+  <path d="M-28-6H28V3H-28Z" fill="#1a3242"/>
+  <rect x="-22" y="-25" width="19" height="21" fill="#df5433" stroke="#25333b" stroke-width="3"/>
+  <rect x="-25" y="-30" width="25" height="6" rx="2" fill="#243741"/>
+  <path d="M-17-19h9v7h-9Z" fill="#a8e4d3"/>
+  <path d="M0-16H22V-5H0Z" fill="#ed6038" stroke="#39414b" stroke-width="2"/>
+  <path d="M10-17V-25H17V-17" fill="#263942"/>
+  <use xlink:href="#wheel" x="-15" y="1"/><use xlink:href="#wheel" x="12" y="1"/>
+</g>
+</svg>

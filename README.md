@@ -33,11 +33,14 @@ python3 Tests/preview.py
 
 ## Puzzles / ステージ一覧
 
-| Level / ステージ | Goal / 目的地 | Switches / 分岐器 |
-| --- | --- | ---: |
-| [Harbor / 港](Assets/Switchyard/Levels/harbor.json) | Pier / 埠頭 | 1 |
-| [Freight / 貨物線](Assets/Switchyard/Levels/freight.json) | Ferry / フェリー乗り場 | 2 |
-| [Breakwater / 防波堤](Assets/Switchyard/Levels/breakwater.json) | Beacon / 灯台 | 3 |
+| Level / ステージ | Goal / 目的地 | Switches / 分岐器 | Map / 配線図 |
+| --- | --- | ---: | --- |
+| [Harbor / 港](Assets/Switchyard/Levels/harbor.json) | Pier / 埠頭 | 1 | [SVG](Docs/harbor.svg) |
+| [Freight / 貨物線](Assets/Switchyard/Levels/freight.json) | Ferry / フェリー乗り場 | 2 | [SVG](Docs/freight.svg) |
+| [Breakwater / 防波堤](Assets/Switchyard/Levels/breakwater.json) | Beacon / 灯台 | 3 | [SVG](Docs/breakwater.svg) |
+
+Regenerate a map with `bash Tests/preview.sh freight > Docs/freight.svg` (harbor, freight, breakwater).
+配線図は同じコマンドでステージ名を指定して再生成できます。
 
 The offline demo loads Harbor at generation time. Run `bash Tests/run.sh` to dispatch all 14 switch combinations across the three boards. Each has one winning configuration. Breakwater also has a return track that can trap the train in a loop.
 

@@ -1,0 +1,7 @@
+<path d="M-10 303H135V275H450V218H551V314H815V208H774V172H909V-10H-10Z" fill="#29424d" stroke="#225865" stroke-width="12"/>
+<path d="M-10 291H135V263H450V206H551V302H815V196H774V160H909V-10H-10Z" fill="url(#paving)" stroke="#9e937b" stroke-width="5"/>
+<path d="M0 283H126M146 255H442M562 294H808" stroke="url(#edge)" stroke-width="8"/>
+<use xlink:href="#bollard" x="170" y="255"/><use xlink:href="#bollard" x="414" y="255"/>
+<use xlink:href="#bollard" x="582" y="294"/><use xlink:href="#bollard" x="790" y="294"/>
+<use xlink:href="#box" x="580" y="250" color="#dc5842"/>
+<use xlink:href="#box" x="580" y="220" color="#467a90"/>
