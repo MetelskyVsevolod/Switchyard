@@ -65,3 +65,42 @@ All three puzzles work offline. Use the level selector to change maps. Retry kee
 
 Mono tests and the preview generator require `System.Runtime.Serialization` (Debian package `libmono-system-runtime-serialization4.0-cil`).
 Mono のテストとプレビュー生成には同じアセンブリが必要です。
+
+## Terminal level editor / ターミナル版ステージエディター
+
+From the project root, open a copy of Harbor in memory with Mono and mcs. The editor uses English commands. Try moving the fork, breaking a link, then repairing it and testing both routes.
+
+プロジェクトのルートから Mono と mcs で「港」をメモリ上に読み込みます。英語のコマンドで分岐器を移動し、接続エラーを確認してから修正し、両方の経路を試せます。
+
+```sh
+bash Tools/edit.sh Assets/Switchyard/Levels/harbor.json
+```
+
+```text
+place fork 5 2
+link fork shed quay
+check
+link fork shed pier
+check
+run
+run fork
+save harbor-copy.json
+quit
+```
+
+Reopen with `bash Tools/edit.sh harbor-copy.json`. Start empty with `bash Tools/edit.sh --new 11 5`. Use single-word IDs. Files may have spaces in their paths. Save to a new filename before quitting. Changes exist only in memory until saved. For scripted input, any command error makes the final exit code nonzero even after repair.
+
+再読み込みは `bash Tools/edit.sh harbor-copy.json`、新規作成は `bash Tools/edit.sh --new 11 5` です。ID に空白は使えません。終了前に新しいファイル名で保存してください。保存前の変更はメモリ上にのみ存在します。標準入力から一括実行すると、途中のエラーを修正しても終了コードは 0 以外になります。
+
+| Command / コマンド | Action | 操作 |
+| --- | --- | --- |
+| `show` | List coordinates and exits | 座標と接続先を表示 |
+| `place ID X Y` | Add or move a track, counting from zero | 線路を追加・移動（座標は 0 始まり） |
+| `link ID [FIRST [SECOND]]` | Set zero, one or two exits | 接続先を 0～2 個指定 |
+| `ends START GOAL` | Choose departure and destination | 出発地と目的地を指定 |
+| `remove ID` | Delete a track and retain incoming links for repair | 線路を削除し、他の線路からの接続は修正用に残す |
+| `check` | List layout and connection errors | 配置や接続のエラーを表示 |
+| `run [ID ...]` | Divert the named switches and print the route | 指定の分岐器を切り替え、経路を表示 |
+| `save PATH` | Validate and write a new JSON file | 検証後に新規 JSON ファイルとして保存 |
+
+Run the editor integration tests with `bash Tests/editor.sh`. エディターの結合テストは同じコマンドで実行できます。
