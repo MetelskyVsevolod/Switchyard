@@ -142,11 +142,57 @@ class Check
         Assert(wins == 1 && loops == expectedLoops, name + " outcome counts");
     }
 
+    static void CheckDraft()
+    {
+        var source = Board.Harbor();
+        var draft = new BoardDraft(source);
+        draft.Place("fork", 1, 2);
+        draft.Remove("shed");
+        draft.Remove("pier");
+        var errors = draft.Diagnose();
+        Assert(errors.Contains("Overlapping tracks crane and fork") &&
+               errors.Contains("Invalid destination pier") &&
+               errors.Contains("fork.first points to missing track shed") &&
+               errors.Contains("fork.second points to missing track pier"), "All broken inbound links");
+        bool blocked = false;
+        try { draft.Export(); }
+        catch (InvalidOperationException) { blocked = true; }
+        Assert(blocked && source.TrackAt(4, 2) == "fork" && source.Yard["fork"].First == "shed",
+               "Broken draft cannot replace original");
+        draft.Place("fork", 5, 2);
+        draft.Place("pier", 9, 3);
+        draft.Connect("fork", "crane", "pier");
+        var preview = draft.Build();
+        draft.Connect("fork", "crane");
+        Assert(draft.Diagnose().Contains("Unreachable destination pier"), "Disconnected cycle");
+        Assert(new Dispatch(preview.Yard, new[] { "fork" }).Result == Outcome.Delivered,
+               "Preview isolated from later edits");
+        draft.Connect("fork", "pier", "pier");
+        draft.Place("pier", 11, 3);
+        errors = draft.Diagnose();
+        Assert(errors.Contains("Invalid switch at fork") && errors.Contains("Outside board at pier"),
+               "Invalid switch and bounds");
+        var fresh = new BoardDraft(4, 2) { Start = "港", Destination = "駅" };
+        fresh.Place("港", 0, 0);
+        fresh.Place("駅", 3, 1);
+        fresh.Connect("港", "駅");
+        var imported = new BoardDraft(BoardJson.Read(fresh.Export()));
+        Assert(imported.Export() == fresh.Export() && imported.Position("駅").Y == 1, "Draft round trip");
+        imported.Connect("駅", "港");
+        Assert(imported.Diagnose().Contains("Destination must be a terminal: 駅"), "Goal has an exit");
+        foreach (string name in new[] { "harbor", "freight", "breakwater" })
+        {
+            var board = BoardJson.Read(System.IO.File.ReadAllText("Assets/Switchyard/Levels/" + name + ".json"));
+            Assert(new BoardDraft(board).Export() == BoardJson.Write(board), name + " draft parity");
+        }
+    }
+
     static void Main()
     {
         CheckLevel("harbor", 1, "crane/fork/pier", 0);
         CheckLevel("freight", 2, "depot/west/east/ferry", 0);
         CheckLevel("breakwater", 3, "dock/inlet/lock/spit/beacon", 1);
+        CheckDraft();
         CheckJson();
         CheckBoard();
         CheckTrain();
