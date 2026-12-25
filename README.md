@@ -81,6 +81,18 @@ Mono のテストとプレビュー生成には同じアセンブリが必要で
 }
 ```
 
+### Building a pack / パックの作成
+
+Build a pack from level files with Mono and mcs. File names become level names, in the order given. The tool lists the result and never overwrites an existing file. Test it with `bash Tests/pack.sh`.
+
+Mono と mcs でステージファイルからパックを作成します。ファイル名がステージ名になり、指定した順番で並びます。作成後に内容を一覧表示し、既存のファイルは上書きしません。テストは `bash Tests/pack.sh` で実行できます。
+
+```sh
+cd Assets/Switchyard/Levels
+bash ../../../Tools/pack.sh build harbor-tour 1 ~/harbor-tour.json harbor.json freight.json breakwater.json
+bash ../../../Tools/pack.sh check ~/harbor-tour.json
+```
+
 ### Updating a pack / パックの更新
 
 `PackStore` keeps the installed pack in a folder and updates it in two steps. `Stage(json)` validates and saves an update while the current pack stays in play. `Activate()` switches to it, and `RollBack()` returns to the pack before it. An update must have the same name and a higher revision. If the active file is missing or damaged when the store opens, it restores the previous pack and sets `Recovered`. `Active` is null when no valid pack is left, so fall back to the built-in levels.
