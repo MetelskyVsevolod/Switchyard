@@ -66,6 +66,21 @@ All three puzzles work offline. Use the level selector to change maps. Retry kee
 Mono tests and the preview generator require `System.Runtime.Serialization` (Debian package `libmono-system-runtime-serialization4.0-cil`).
 Mono のテストとプレビュー生成には同じアセンブリが必要です。
 
+## Level packs / ステージパック
+
+`LevelPack` groups boards into one versioned file in the order the player sees them. `LevelPack.Read(json)` validates every board before returning, so a pack with one broken level is rejected as a whole and the error names that level. `LevelPack.Write(pack)` exports it again. Raise `revision` for each release. Pack and level names must not be blank, and level names must be unique.
+
+`LevelPack` は複数のステージを、プレイヤーに表示する順番で 1 つのファイルにまとめます。`LevelPack.Read(json)` は全ステージを検証してから読み込みます。1 つでも不正なステージがあればパック全体を拒否し、エラーに該当するステージ名を表示します。`LevelPack.Write(pack)` で書き出せます。公開するたびに `revision` を上げてください。パック名とステージ名は空白にできず、ステージ名の重複もできません。
+
+```json
+{
+  "version": 1, "name": "harbor-tour", "revision": 1,
+  "levels": [
+    {"name": "harbor", "board": {"version": 1, "columns": 11, "rows": 5, "...": "..."}}
+  ]
+}
+```
+
 ## Terminal level editor / ターミナル版ステージエディター
 
 From the project root, open a copy of Harbor in memory with Mono and mcs. The editor uses English commands. Try moving the fork, breaking a link, then repairing it and testing both routes.

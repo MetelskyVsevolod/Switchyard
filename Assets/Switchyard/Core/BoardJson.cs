@@ -15,7 +15,7 @@ namespace Switchyard
         public const int Version = 1;
 
         [DataContract]
-        sealed class Level
+        internal sealed class Level
         {
             [DataMember(IsRequired = true)] public int version;
             [DataMember(IsRequired = true)] public int columns;
@@ -26,7 +26,7 @@ namespace Switchyard
         }
 
         [DataContract]
-        sealed class Node
+        internal sealed class Node
         {
             [DataMember(IsRequired = true)] public string id;
             [DataMember(IsRequired = true)] public int x;
@@ -38,16 +38,43 @@ namespace Switchyard
         public static Board Read(string json)
         {
             if (string.IsNullOrWhiteSpace(json)) throw new ArgumentException("Empty level");
-            Level level;
+            return ToBoard(Parse<Level>(json, "level"));
+        }
+
+        internal static T Parse<T>(string json, string kind) where T : class
+        {
             try
             {
                 using (var input = new MemoryStream(Encoding.UTF8.GetBytes(json)))
-                    level = (Level)new DataContractJsonSerializer(typeof(Level)).ReadObject(input);
+                {
+                    return (T)new DataContractJsonSerializer(typeof(T)).ReadObject(input);
+                }
             }
             catch (Exception error) when (IsFormatError(error))
             {
-                throw new ArgumentException("Invalid level JSON or missing required field", error);
+                throw new ArgumentException("Invalid " + kind + " JSON or missing required field", error);
             }
+        }
+
+        // Mono reports damage inside a nested object as a wrapped XML error, not a SerializationException.
+        static bool IsFormatError(Exception error)
+        {
+            return error is SerializationException ||
+                   (error is TargetInvocationException && error.InnerException != null &&
+                    (error.InnerException is XmlException || IsFormatError(error.InnerException)));
+        }
+
+        internal static string Format<T>(T value) where T : class
+        {
+            using (var output = new MemoryStream())
+            {
+                new DataContractJsonSerializer(typeof(T)).WriteObject(output, value);
+                return Encoding.UTF8.GetString(output.ToArray());
+            }
+        }
+
+        internal static Board ToBoard(Level level)
+        {
             if (level == null || level.version != Version) throw new ArgumentException("Unsupported level version");
             if (level.tracks == null) throw new ArgumentException("Missing tracks");
 
@@ -65,15 +92,12 @@ namespace Switchyard
             return new Board(yard, level.columns, level.rows, cells);
         }
 
-        // Mono reports damage inside a nested object as a wrapped XML error, not a SerializationException.
-        static bool IsFormatError(Exception error)
+        public static string Write(Board board)
         {
-            return error is SerializationException ||
-                   (error is TargetInvocationException && error.InnerException != null &&
-                    (error.InnerException is XmlException || IsFormatError(error.InnerException)));
+            return Format(ToLevel(board));
         }
 
-        public static string Write(Board board)
+        internal static Level ToLevel(Board board)
         {
             if (board == null) throw new ArgumentNullException(nameof(board));
             var ids = new List<string>(board.Yard.TrackIds);
@@ -85,15 +109,10 @@ namespace Switchyard
                 nodes.Add(new Node { id = id, x = board[id].X, y = board[id].Y,
                                      first = track.First, second = track.Second });
             }
-            var level = new Level {
+            return new Level {
                 version = Version, columns = board.Columns, rows = board.Rows,
                 start = board.Yard.Start, destination = board.Yard.Destination, tracks = nodes.ToArray()
             };
-            using (var output = new MemoryStream())
-            {
-                new DataContractJsonSerializer(typeof(Level)).WriteObject(output, level);
-                return Encoding.UTF8.GetString(output.ToArray());
-            }
         }
     }
 }

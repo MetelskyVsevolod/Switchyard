@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Switchyard;
 
-class Check
+partial class Check
 {
     static int checks;
     static void Assert(bool ok, string label)
@@ -202,6 +202,7 @@ class Check
         CheckLevel("breakwater", 3, "dock/inlet/lock/spit/beacon", 1);
         CheckDraft();
         CheckJson();
+        CheckPack();
         CheckBoard();
         CheckTrain();
         var plan = new RoutePlan(Board.Harbor());
