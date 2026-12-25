@@ -81,6 +81,18 @@ Mono のテストとプレビュー生成には同じアセンブリが必要で
 }
 ```
 
+### Updating a pack / パックの更新
+
+`PackStore` keeps the installed pack in a folder and updates it in two steps. `Stage(json)` validates and saves an update while the current pack stays in play. `Activate()` switches to it, and `RollBack()` returns to the pack before it. An update must have the same name and a higher revision. If the active file is missing or damaged when the store opens, it restores the previous pack and sets `Recovered`. `Active` is null when no valid pack is left, so fall back to the built-in levels.
+
+`PackStore` はインストール済みのパックをフォルダーで管理し、2 段階で更新します。`Stage(json)` は現在のパックを使用したまま、更新を検証して保存します。`Activate()` で切り替え、`RollBack()` で 1 つ前のパックに戻せます。更新には同じパック名と、より大きい `revision` が必要です。起動時に使用中のファイルがない、または壊れている場合は、1 つ前のパックを復元して `Recovered` を true にします。有効なパックがない場合、`Active` は null になるため、内蔵ステージを使用してください。
+
+```csharp
+var store = new PackStore(Path.Combine(Application.persistentDataPath, "packs"));
+store.Stage(downloadedJson);
+store.Activate();
+```
+
 ## Terminal level editor / ターミナル版ステージエディター
 
 From the project root, open a copy of Harbor in memory with Mono and mcs. The editor uses English commands. Try moving the fork, breaking a link, then repairing it and testing both routes.

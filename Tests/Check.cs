@@ -203,6 +203,7 @@ partial class Check
         CheckDraft();
         CheckJson();
         CheckPack();
+        CheckStore();
         CheckBoard();
         CheckTrain();
         var plan = new RoutePlan(Board.Harbor());
