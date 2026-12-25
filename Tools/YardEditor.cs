@@ -75,6 +75,10 @@ static class YardEditor
 
     static int Main(string[] args)
     {
+        // Track IDs may be Japanese. Keep them intact when the terminal locale is not UTF-8.
+        var utf8 = new UTF8Encoding(false);
+        Console.InputEncoding = utf8;
+        Console.OutputEncoding = utf8;
         BoardDraft draft;
         try
         {

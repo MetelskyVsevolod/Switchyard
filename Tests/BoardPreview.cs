@@ -131,6 +131,8 @@ static class BoardPreview
 
     static void Main(string[] args)
     {
+        // Mono follows the terminal locale and would otherwise replace Japanese labels with "?".
+        Console.OutputEncoding = new UTF8Encoding(false);
         string name = args.Length == 0 ? "harbor" : args[0];
         var names = new[] { "harbor", "freight", "breakwater" };
         if (args.Length > 1 || (name != "--interactive" && Array.IndexOf(names, name) < 0))

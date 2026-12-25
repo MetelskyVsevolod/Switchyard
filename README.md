@@ -104,3 +104,6 @@ Reopen with `bash Tools/edit.sh harbor-copy.json`. Start empty with `bash Tools/
 | `save PATH` | Validate and write a new JSON file | 検証後に新規 JSON ファイルとして保存 |
 
 Run the editor integration tests with `bash Tests/editor.sh`. エディターの結合テストは同じコマンドで実行できます。
+
+Run `bash Tests/locale.sh` after changing a level or map. It regenerates every map and the browser demo without a UTF-8 locale, compares them with `Docs`, then repeats the editor tests.
+ステージや配線図を変更したら `bash Tests/locale.sh` を実行してください。UTF-8 以外のロケールで全配線図とブラウザ版を再生成して `Docs` と比較し、エディターの結合テストも実行します。
