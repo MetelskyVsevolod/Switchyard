@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
 using System.Text;
+using System.Xml;
 
 namespace Switchyard
 {
@@ -42,7 +44,7 @@ namespace Switchyard
                 using (var input = new MemoryStream(Encoding.UTF8.GetBytes(json)))
                     level = (Level)new DataContractJsonSerializer(typeof(Level)).ReadObject(input);
             }
-            catch (SerializationException error)
+            catch (Exception error) when (IsFormatError(error))
             {
                 throw new ArgumentException("Invalid level JSON or missing required field", error);
             }
@@ -61,6 +63,14 @@ namespace Switchyard
             }
             var yard = new Yard(level.start, level.destination, tracks);
             return new Board(yard, level.columns, level.rows, cells);
+        }
+
+        // Mono reports damage inside a nested object as a wrapped XML error, not a SerializationException.
+        static bool IsFormatError(Exception error)
+        {
+            return error is SerializationException ||
+                   (error is TargetInvocationException && error.InnerException != null &&
+                    (error.InnerException is XmlException || IsFormatError(error.InnerException)));
         }
 
         public static string Write(Board board)

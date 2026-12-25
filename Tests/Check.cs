@@ -104,6 +104,14 @@ class Check
         RejectJson(json.Replace("\"first\":\"駅\"", "\"first\":\"海\""), "missing track");
         RejectJson(json.Replace("\"x\":1", "\"x\":0"), "Overlapping");
         RejectJson(json.Substring(0, 24), "Invalid level");
+        RejectJson(json.Replace("\"x\":1", "\"x\":99999999999"), "Invalid level");
+        RejectJson(json.Replace("\"x\":1", "\"x\":\"east\""), "Invalid level");
+        // A download can stop anywhere. Every cut before the track list closes must be reported.
+        var complete = saved.LastIndexOf(']') + 1;
+        for (var length = 1; length < complete; length++)
+        {
+            RejectJson(saved.Substring(0, length), "Invalid level");
+        }
     }
 
     static void CheckLevel(string name, int switches, string winningRoute, int expectedLoops)
