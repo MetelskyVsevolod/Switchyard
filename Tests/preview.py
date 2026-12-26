@@ -89,6 +89,26 @@ with sync_playwright() as playwright:
         assert go.inner_text() == "Play again" and button.is_disabled()
         go.click()
         assert button.inner_text() == "Switch → Pier"
+        page.select_option("#language", "both")
+        page.select_option("#level", index=2)
+        controls = page.locator("#controls button")
+        controls.first.focus()
+        for key, index in [("ArrowLeft", 2), ("ArrowRight", 0), ("End", 2), ("Home", 0), ("ArrowRight", 1)]:
+            page.keyboard.press(key)
+            assert controls.nth(index).evaluate("b => b === document.activeElement")
+            active = page.locator(".switch.highlight circle").bounding_box()
+            assert 0 <= active["x"] <= width - active["width"]
+            assert page.locator('#controls [aria-pressed=true]').count() == 0
+        page.keyboard.press("Space")
+        assert controls.nth(1).get_attribute("aria-pressed") == "true"
+        if width == 360:
+            page.set_viewport_size({"width": 320, "height": 640})
+            for element in page.locator("select,button").all():
+                box = element.bounding_box()
+                assert box["height"] >= 44 and 0 <= box["x"] <= 320 - box["width"]
+                assert element.evaluate("e => e.scrollWidth <= e.clientWidth")
+            controls.last.tap()
+            assert controls.last.get_attribute("aria-pressed") == "true"
         page.close()
     browser.close()
 print("All 14 routes passed at 360 and 1100 pixels")
