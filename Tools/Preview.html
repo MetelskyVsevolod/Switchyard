@@ -28,10 +28,15 @@ output{font-weight:bold;line-height:1.7}
 </style>
 <main>
 <header><h1>Switchyard <span lang="ja">港の操車場</span></h1>
-<select aria-label="Puzzle / ステージ">
+<select id="level" aria-label="Puzzle / ステージ">
 <option>1 · Harbor / 港</option>
 <option>2 · Freight / 貨物線</option>
 <option>3 · Breakwater / 防波堤</option>
+</select>
+<select id="language" aria-label="Language / 言語">
+<option value="both">EN + 日本語</option>
+<option value="en" lang="en">English</option>
+<option value="ja" lang="ja">日本語</option>
 </select>
 <strong></strong></header>
 <!-- boards -->
@@ -44,7 +49,27 @@ output{font-weight:bold;line-height:1.7}
 </main>
 <script>
 const puzzles = [PUZZLES];
-const select = document.querySelector('select');
+const select = document.querySelector('#level');
+const language = document.querySelector('#language');
+const levelNames = Array.from(select.options, option => option.textContent.split(' · ')[1]);
+function tr(pair) {
+    if (language.value === 'both') return pair;
+    return pair.split(' / ')[language.value === 'ja' ? 1 : 0];
+}
+function translate() {
+    document.documentElement.lang = language.value === 'ja' ? 'ja' : 'en';
+    document.title = tr('Switchyard / 港の操車場');
+    document.querySelector('h1').textContent = document.title;
+    select.setAttribute('aria-label', tr('Puzzle / ステージ'));
+    viewport.setAttribute('aria-label', tr('Railway / 線路'));
+    levelNames.forEach((pair, i) => select.options[i].textContent = (i + 1) + ' · ' + tr(pair));
+    viewport.querySelectorAll('svg title, svg text').forEach(node => {
+        if (!node.dataset.original) node.dataset.original = node.textContent;
+        node.textContent = tr(node.dataset.original);
+    });
+    document.querySelector('strong').textContent = tr('Goal / 目的地') + ' · ' + label(puzzle.goal);
+    show();
+}
 const viewport = document.querySelector('section');
 const controls = document.querySelector('#controls');
 const statusLine = document.querySelector('output');
@@ -68,7 +93,15 @@ function show() {
         button.setAttribute('aria-pressed', String(Boolean(selected)));
         button.textContent = label(id) + ' → ' + label(exits[selected]);
     });
-    statusLine.textContent = (route.trip.result === 'Loop' ? 'Loop / 循環 → ' : 'Route / 経路 → ') + label(route.end);
+    const result = route.trip.result;
+    if (locked && !go.disabled) {
+        statusLine.textContent = tr(outcomes[result]) + ' · ' + label(route.end);
+        go.textContent = tr(result === 'Delivered' ? 'Play again / もう一度' : 'Retry / 再挑戦');
+    } else {
+        go.textContent = tr('Dispatch / 発車');
+        statusLine.textContent = locked ? tr('In transit / 輸送中') :
+            tr(result === 'Loop' ? 'Loop / 循環' : 'Route / 経路') + ' → ' + label(route.end);
+    }
 }
 function lock(value) {
     locked = value;
@@ -82,7 +115,6 @@ function loadBoard() {
     mask = 0;
     viewport.replaceChildren(document.querySelectorAll('template')[select.selectedIndex].content.cloneNode(true));
     engine = viewport.querySelector('#engine');
-    document.querySelector('strong').textContent = 'Goal / 目的地 · ' + label(puzzle.goal);
     controls.replaceChildren();
     puzzle.switches.forEach(({id}, i) => {
         const point = stop(id);
@@ -111,8 +143,7 @@ function place(x, y, angle = 0) {
 }
 function plan() {
     lock(false);
-    go.textContent = 'Dispatch / 発車';
-    show();
+    translate();
     place(...puzzle.routes[0].trip.points[0]);
     viewport.scrollLeft = 0;
 }
@@ -122,7 +153,7 @@ go.addEventListener('click', () => {
     const trip = route.trip;
     lock(true);
     select.disabled = go.disabled = true;
-    statusLine.textContent = 'In transit / 輸送中';
+    show();
     const start = performance.now();
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     function frame(now) {
@@ -130,9 +161,8 @@ go.addEventListener('click', () => {
         const points = trip.points;
         if (t >= 1) {
             place(...points[points.length - 1]);
-            statusLine.textContent = outcomes[trip.result] + ' · ' + label(route.end);
-            go.textContent = trip.result === 'Delivered' ? 'Play again / もう一度' : 'Retry / 再挑戦';
             select.disabled = go.disabled = false;
+            show();
             go.focus({preventScroll:true});
             return;
         }
@@ -145,6 +175,7 @@ go.addEventListener('click', () => {
     }
     requestAnimationFrame(frame);
 });
+language.addEventListener('change', translate);
 select.addEventListener('change', loadBoard);
 loadBoard();
 </script>

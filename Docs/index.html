@@ -28,10 +28,15 @@ output{font-weight:bold;line-height:1.7}
 </style>
 <main>
 <header><h1>Switchyard <span lang="ja">港の操車場</span></h1>
-<select aria-label="Puzzle / ステージ">
+<select id="level" aria-label="Puzzle / ステージ">
 <option>1 · Harbor / 港</option>
 <option>2 · Freight / 貨物線</option>
 <option>3 · Breakwater / 防波堤</option>
+</select>
+<select id="language" aria-label="Language / 言語">
+<option value="both">EN + 日本語</option>
+<option value="en" lang="en">English</option>
+<option value="ja" lang="ja">日本語</option>
 </select>
 <strong></strong></header>
 <template><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 880 380">
@@ -459,7 +464,27 @@ const puzzles = [{goal:'pier',switches:[{id:'fork',exits:['shed','pier']}],route
 {rails:'rail-dock-inlet rail-inlet-lock rail-lock-spit rail-spit-beacon',end:'beacon',trip:{duration:4000,result:'Delivered',points:[[120,160],[133.33,160],[146.67,160],[160,160],[173.33,160],[186.67,160],[200,160],[213.33,160],[226.67,160],[240,160],[253.33,160],[266.67,160],[280,160],[293.33,160],[306.67,160],[320,160],[333.33,160],[346.67,160],[360,160],[373.33,160],[386.67,160],[400,160],[413.33,160],[426.67,160],[440,160],[453.33,160],[466.67,160],[480,160],[493.33,160],[506.67,160],[520,160],[533.33,160],[546.67,160],[560,160],[573.33,160],[586.67,160],[600,160],[613.33,160],[626.67,160],[640,160],[653.33,160],[666.67,160],[680,160],[693.33,160],[706.67,160],[720,160],[733.33,160],[746.67,160],[760,160]]}},
 {rails:'rail-dock-inlet rail-inlet-boatyard',end:'boatyard',trip:{duration:2495,result:'WrongTerminal',points:[[120,160],[133.31,160],[146.61,160],[159.92,160],[173.22,160],[186.53,160],[199.84,160],[213.14,160],[226.45,160],[239.75,160],[253.06,160],[266.37,160],[279.67,160],[292.86,158.76],[305.26,155],[316.26,149.05],[325.72,141.59],[333.91,133.22],[341.17,124.3],[347.75,115.05],[353.94,105.62],[359.93,96.12],[365.92,86.61],[372.09,77.18],[378.66,67.93],[385.9,59],[394.06,50.6],[403.49,43.11],[414.44,37.11],[426.82,33.29],[440,32]]}},
 {rails:'rail-dock-inlet rail-inlet-lock rail-lock-quay',end:'quay',trip:{duration:3884,result:'WrongTerminal',points:[[120,160],[133.22,160],[146.45,160],[159.67,160],[172.89,160],[186.12,160],[199.34,160],[212.56,160],[225.78,160],[239.01,160],[252.23,160],[265.45,160],[278.68,160],[291.9,160],[305.12,160],[318.35,160],[331.57,160],[344.79,160],[358.01,160],[371.24,160],[384.46,160],[397.68,160],[410.91,160],[424.13,160],[437.35,160],[450.57,159.64],[463.64,158.12],[476.4,155.39],[488.67,151.48],[500.18,146.27],[510.97,140.17],[520.9,133.19],[530.19,125.67],[538.89,117.7],[547.18,109.47],[555.23,101.07],[563.18,92.62],[571.18,84.2],[579.43,75.93],[588.03,67.9],[597.19,60.27],[607,53.19],[617.59,46.87],[628.99,41.52],[641.08,37.26],[653.78,34.35],[666.81,32.61],[680,32]]}}]}];
-const select = document.querySelector('select');
+const select = document.querySelector('#level');
+const language = document.querySelector('#language');
+const levelNames = Array.from(select.options, option => option.textContent.split(' · ')[1]);
+function tr(pair) {
+    if (language.value === 'both') return pair;
+    return pair.split(' / ')[language.value === 'ja' ? 1 : 0];
+}
+function translate() {
+    document.documentElement.lang = language.value === 'ja' ? 'ja' : 'en';
+    document.title = tr('Switchyard / 港の操車場');
+    document.querySelector('h1').textContent = document.title;
+    select.setAttribute('aria-label', tr('Puzzle / ステージ'));
+    viewport.setAttribute('aria-label', tr('Railway / 線路'));
+    levelNames.forEach((pair, i) => select.options[i].textContent = (i + 1) + ' · ' + tr(pair));
+    viewport.querySelectorAll('svg title, svg text').forEach(node => {
+        if (!node.dataset.original) node.dataset.original = node.textContent;
+        node.textContent = tr(node.dataset.original);
+    });
+    document.querySelector('strong').textContent = tr('Goal / 目的地') + ' · ' + label(puzzle.goal);
+    show();
+}
 const viewport = document.querySelector('section');
 const controls = document.querySelector('#controls');
 const statusLine = document.querySelector('output');
@@ -483,7 +508,15 @@ function show() {
         button.setAttribute('aria-pressed', String(Boolean(selected)));
         button.textContent = label(id) + ' → ' + label(exits[selected]);
     });
-    statusLine.textContent = (route.trip.result === 'Loop' ? 'Loop / 循環 → ' : 'Route / 経路 → ') + label(route.end);
+    const result = route.trip.result;
+    if (locked && !go.disabled) {
+        statusLine.textContent = tr(outcomes[result]) + ' · ' + label(route.end);
+        go.textContent = tr(result === 'Delivered' ? 'Play again / もう一度' : 'Retry / 再挑戦');
+    } else {
+        go.textContent = tr('Dispatch / 発車');
+        statusLine.textContent = locked ? tr('In transit / 輸送中') :
+            tr(result === 'Loop' ? 'Loop / 循環' : 'Route / 経路') + ' → ' + label(route.end);
+    }
 }
 function lock(value) {
     locked = value;
@@ -497,7 +530,6 @@ function loadBoard() {
     mask = 0;
     viewport.replaceChildren(document.querySelectorAll('template')[select.selectedIndex].content.cloneNode(true));
     engine = viewport.querySelector('#engine');
-    document.querySelector('strong').textContent = 'Goal / 目的地 · ' + label(puzzle.goal);
     controls.replaceChildren();
     puzzle.switches.forEach(({id}, i) => {
         const point = stop(id);
@@ -526,8 +558,7 @@ function place(x, y, angle = 0) {
 }
 function plan() {
     lock(false);
-    go.textContent = 'Dispatch / 発車';
-    show();
+    translate();
     place(...puzzle.routes[0].trip.points[0]);
     viewport.scrollLeft = 0;
 }
@@ -537,7 +568,7 @@ go.addEventListener('click', () => {
     const trip = route.trip;
     lock(true);
     select.disabled = go.disabled = true;
-    statusLine.textContent = 'In transit / 輸送中';
+    show();
     const start = performance.now();
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     function frame(now) {
@@ -545,9 +576,8 @@ go.addEventListener('click', () => {
         const points = trip.points;
         if (t >= 1) {
             place(...points[points.length - 1]);
-            statusLine.textContent = outcomes[trip.result] + ' · ' + label(route.end);
-            go.textContent = trip.result === 'Delivered' ? 'Play again / もう一度' : 'Retry / 再挑戦';
             select.disabled = go.disabled = false;
+            show();
             go.focus({preventScroll:true});
             return;
         }
@@ -560,6 +590,7 @@ go.addEventListener('click', () => {
     }
     requestAnimationFrame(frame);
 });
+language.addEventListener('change', translate);
 select.addEventListener('change', loadBoard);
 loadBoard();
 </script>

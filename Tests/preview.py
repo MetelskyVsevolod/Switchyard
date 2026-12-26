@@ -31,8 +31,13 @@ with sync_playwright() as playwright:
         go = page.locator("#go")
         engine = page.locator("#engine")
         go.press("Enter")
-        assert button.is_disabled() and go.is_disabled() and page.locator("select").is_disabled()
+        assert button.is_disabled() and go.is_disabled() and page.locator("#level").is_disabled()
         page.wait_for_function("document.querySelector('#engine').transform.baseVal[0].matrix.e > 150")
+        page.select_option("#language", "ja")
+        assert page.locator("output").inner_text() == "輸送中"
+        assert page.locator("html").get_attribute("lang") == "ja"
+        assert page.locator("#stop-shed text").text_content() == "車庫"
+        page.select_option("#language", "both")
         fork.tap()
         assert button.get_attribute("aria-pressed") == "false"
         page.get_by_text("Wrong stop", exact=False).wait_for(timeout=7000)
@@ -53,7 +58,7 @@ with sync_playwright() as playwright:
         assert button.is_enabled()
         page.emulate_media(reduced_motion="reduce")
         for index, count, win, goal in [(0, 1, 1, "Pier"), (1, 2, 3, "Ferry"), (2, 3, 5, "Beacon")]:
-            page.select_option("select", index=index)
+            page.select_option("#level", index=index)
             switches = page.locator("#controls button")
             assert switches.count() == count
             for mask in range(1 << count):
@@ -72,6 +77,18 @@ with sync_playwright() as playwright:
                 go.tap()
                 assert switches.first.is_enabled()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.select_option("#language", "ja")
+        assert page.locator("#go").inner_text() == "発車"
+        page.select_option("#level", index=0)
+        button.click()
+        go.click()
+        page.wait_for_function("!document.querySelector('#go').disabled")
+        assert page.locator("output").inner_text() == "配達完了 · 埠頭"
+        page.select_option("#language", "en")
+        assert page.locator("output").inner_text() == "Delivered · Pier"
+        assert go.inner_text() == "Play again" and button.is_disabled()
+        go.click()
+        assert button.inner_text() == "Switch → Pier"
         page.close()
     browser.close()
 print("All 14 routes passed at 360 and 1100 pixels")
