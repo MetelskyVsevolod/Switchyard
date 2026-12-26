@@ -17,6 +17,8 @@ svg{display:block;width:100%;min-width:700px}
 .switch:hover circle{stroke:#ffc345}
 button{cursor:pointer;border:0;border-radius:6px;padding:1rem;background:#ffc345;color:#132e3a;font:inherit;font-weight:bold}
 #go{background:#68eec2}
+#next{background:#fff3d6}
+#progress{font-weight:600;color:#ffe1a2;font-variant-numeric:tabular-nums}
 button:disabled,.switch[aria-disabled=true]{cursor:default;opacity:.65}
 select:focus-visible,button:focus-visible{outline:3px solid white;outline-offset:4px}
 select{font:inherit;color:inherit;background:#173f4b;border:1px solid #76beb9;padding:.6rem;border-radius:5px}
@@ -55,7 +57,7 @@ button,select{min-height:44px;touch-action:manipulation}
 <option value="en" lang="en">English</option>
 <option value="ja" lang="ja">日本語</option>
 </select>
-<strong></strong></header>
+<strong></strong><span id="progress" role="status"></span></header>
 <template><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 880 380">
 <title>Crane to pier / クレーンから埠頭へ</title>
 <defs>
@@ -462,6 +464,7 @@ button,select{min-height:44px;touch-action:manipulation}
 <div id="controls" role="group"></div>
 <output aria-live="polite"></output>
 <button id="go" type="button">Dispatch / 発車</button>
+<button id="next" type="button" hidden></button>
 </footer>
 </main>
 <script>
@@ -484,10 +487,32 @@ const puzzles = [{goal:'pier',switches:[{id:'fork',exits:['shed','pier']}],route
 {cycle:'',rails:'rail-dock-inlet rail-inlet-lock rail-lock-quay',end:'quay',trip:{duration:3884,result:'WrongTerminal',points:[[120,160],[133.22,160],[146.45,160],[159.67,160],[172.89,160],[186.12,160],[199.34,160],[212.56,160],[225.78,160],[239.01,160],[252.23,160],[265.45,160],[278.68,160],[291.9,160],[305.12,160],[318.35,160],[331.57,160],[344.79,160],[358.01,160],[371.24,160],[384.46,160],[397.68,160],[410.91,160],[424.13,160],[437.35,160],[450.57,159.64],[463.64,158.12],[476.4,155.39],[488.67,151.48],[500.18,146.27],[510.97,140.17],[520.9,133.19],[530.19,125.67],[538.89,117.7],[547.18,109.47],[555.23,101.07],[563.18,92.62],[571.18,84.2],[579.43,75.93],[588.03,67.9],[597.19,60.27],[607,53.19],[617.59,46.87],[628.99,41.52],[641.08,37.26],[653.78,34.35],[666.81,32.61],[680,32]]}}]}];
 const select = document.querySelector('#level');
 const language = document.querySelector('#language');
+const solved = new Set();
+const next = document.querySelector('#next');
+const progress = document.querySelector('#progress');
 const levelNames = Array.from(select.options, option => option.textContent.split(' · ')[1]);
 function tr(pair) {
     if (language.value === 'both') return pair;
     return pair.split(' / ')[language.value === 'ja' ? 1 : 0];
+}
+function nextPuzzle() {
+    for (let offset = 1; offset < puzzles.length; offset++) {
+        const index = (select.selectedIndex + offset) % puzzles.length;
+        if (!solved.has(index)) return index;
+    }
+    return -1;
+}
+function updateProgress() {
+    levelNames.forEach((pair, i) => {
+        const mark = solved.has(i) ? '✓ ' : '';
+        select.options[i].textContent = mark + (i + 1) + ' · ' + tr(pair);
+    });
+    const complete = solved.size === puzzles.length;
+    progress.textContent = (complete ? tr('All delivered / 全て配達完了') : tr('Solved / クリア')) +
+        ' · ' + solved.size + '/' + puzzles.length;
+    const index = nextPuzzle();
+    next.hidden = index < 0 || !locked || go.disabled || puzzle.routes[mask].trip.result !== 'Delivered';
+    if (!next.hidden) next.textContent = tr('Next / 次へ') + ' · ' + tr(levelNames[index]);
 }
 function translate() {
     document.documentElement.lang = language.value === 'ja' ? 'ja' : 'en';
@@ -496,7 +521,6 @@ function translate() {
     controls.setAttribute('aria-label', tr('Switches · Left and right arrows / 分岐器・左右キーで移動'));
     select.setAttribute('aria-label', tr('Puzzle / ステージ'));
     viewport.setAttribute('aria-label', tr('Railway / 線路'));
-    levelNames.forEach((pair, i) => select.options[i].textContent = (i + 1) + ' · ' + tr(pair));
     viewport.querySelectorAll('svg title, svg text').forEach(node => {
         if (!node.dataset.original) node.dataset.original = node.textContent;
         node.textContent = tr(node.dataset.original);
@@ -539,6 +563,7 @@ function show() {
         button.setAttribute('aria-pressed', String(Boolean(selected)));
         button.textContent = label(id) + ' → ' + label(exits[selected]);
     });
+    updateProgress();
     const result = route.trip.result;
     if (locked && !go.disabled) {
         statusLine.textContent = tr(outcomes[result]) + ' · ' + label(route.end);
@@ -624,6 +649,7 @@ go.addEventListener('click', () => {
         const points = trip.points;
         if (t >= 1) {
             place(...points[points.length - 1]);
+            if (trip.result === 'Delivered') solved.add(select.selectedIndex);
             select.disabled = go.disabled = false;
             show();
             go.focus({preventScroll:true});
@@ -637,6 +663,13 @@ go.addEventListener('click', () => {
         requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
+});
+next.addEventListener('click', () => {
+    const index = nextPuzzle();
+    if (next.hidden || index < 0) return;
+    select.selectedIndex = index;
+    loadBoard();
+    controls.firstElementChild.focus();
 });
 language.addEventListener('change', translate);
 select.addEventListener('change', loadBoard);

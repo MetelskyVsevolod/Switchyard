@@ -20,6 +20,9 @@ with sync_playwright() as playwright:
                 rail = page.locator("#rail-fork-" + stop)
                 assert (rail.get_attribute("color") == "#ffc345") == (diverted == (stop == "pier"))
 
+        progress = page.locator("#progress")
+        advance = page.locator("#next")
+        assert progress.inner_text().endswith("0/3") and advance.is_hidden()
         check(False)
         fork.tap()
         check(True)
@@ -42,6 +45,7 @@ with sync_playwright() as playwright:
         assert button.get_attribute("aria-pressed") == "false"
         page.get_by_text("Wrong stop", exact=False).wait_for(timeout=7000)
         assert "translate(760 96)" in engine.get_attribute("transform")
+        assert progress.inner_text().endswith("0/3") and advance.is_hidden()
         go.tap()
         check(False)
         assert "translate(120 160)" in engine.get_attribute("transform")
@@ -50,10 +54,12 @@ with sync_playwright() as playwright:
         if width == 360:
             page.emulate_media(reduced_motion="reduce")
         go.click()
-        page.get_by_text("配達完了", exact=False).wait_for(timeout=1000 if width == 360 else 7000)
+        page.locator("output").filter(has_text="配達完了").wait_for(timeout=1000 if width == 360 else 7000)
         assert "translate(760 224)" in engine.get_attribute("transform")
         assert 0 <= engine.bounding_box()["x"] < width - 32
+        assert progress.inner_text().endswith("1/3") and "Freight" in advance.inner_text()
         go.click()
+        assert advance.is_hidden()
         check(True)
         assert button.is_enabled()
         page.emulate_media(reduced_motion="reduce")
@@ -88,6 +94,8 @@ with sync_playwright() as playwright:
                 go.tap()
                 assert switches.first.is_enabled()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert progress.inner_text().endswith("3/3") and advance.is_hidden()
+        assert page.locator("#level option").evaluate_all("opts => opts.every(o => o.text.startsWith('✓'))")
         page.select_option("#language", "ja")
         assert page.locator("#go").inner_text() == "発車"
         page.select_option("#level", index=0)
@@ -114,12 +122,30 @@ with sync_playwright() as playwright:
         assert controls.nth(1).get_attribute("aria-pressed") == "true"
         if width == 360:
             page.set_viewport_size({"width": 320, "height": 640})
-            for element in page.locator("select,button").all():
+            for element in page.locator("select,button:visible").all():
                 box = element.bounding_box()
                 assert box["height"] >= 44 and 0 <= box["x"] <= 320 - box["width"]
                 assert element.evaluate("e => e.scrollWidth <= e.clientWidth")
             controls.last.tap()
             assert controls.last.get_attribute("aria-pressed") == "true"
+        # Solve Freight first. The next action must skip it when Harbor is completed.
+        page.goto("about:blank")
+        page.set_content(html)
+        page.select_option("#level", index=1)
+        page.select_option("#language", "ja")
+        for control in page.locator("#controls button").all():
+            control.tap()
+        go.tap()
+        advance.wait_for(state="visible", timeout=2000)
+        assert advance.inner_text() == "次へ · 防波堤"
+        page.select_option("#level", index=0)
+        button.tap()
+        go.tap()
+        advance.wait_for(state="visible", timeout=2000)
+        assert progress.inner_text().endswith("2/3")
+        advance.press("Enter")
+        assert page.locator("#level").evaluate("el => el.selectedIndex") == 2
+        assert page.locator("#controls button:focus").count() == 1 and advance.is_hidden()
         page.close()
     browser.close()
 print("All 14 routes passed at 360 and 1100 pixels")
