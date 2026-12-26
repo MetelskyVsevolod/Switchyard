@@ -25,6 +25,10 @@ select{font:inherit;color:inherit;background:#173f4b;border:1px solid #76beb9;pa
 button[aria-pressed=true]{box-shadow:inset 0 -5px #a15519;background:#ffe1a2}
 #engine{pointer-events:none}
 output{font-weight:bold;line-height:1.7}
+.cycle path:last-child{stroke:#873122;stroke-width:9;stroke-dasharray:10 6}
+.repeat circle{stroke-dasharray:9 4;stroke-width:7}
+#detour{margin:0;padding:.75rem 4%;background:#4b2927;color:#ffe5bc;line-height:1.6}
+#detour span{display:block;font-weight:bold}
 button,select{min-height:44px;touch-action:manipulation}
 .switch{touch-action:manipulation}
 .switch.highlight circle{stroke:white;stroke-width:7}
@@ -54,6 +58,7 @@ button,select{min-height:44px;touch-action:manipulation}
 <strong></strong></header>
 <!-- boards -->
 <section aria-label="Railway / 線路"></section>
+<p id="detour" role="status" hidden></p>
 <footer>
 <div id="controls" role="group"></div>
 <output aria-live="polite"></output>
@@ -94,7 +99,19 @@ let puzzle, engine, mask, locked;
 function show() {
     const route = puzzle.routes[mask];
     const rails = route.rails.split(' ');
+    const cycle = route.cycle ? route.cycle.split(' ') : [];
+    const warning = document.querySelector('#detour');
+    warning.hidden = !cycle.length;
+    warning.replaceChildren();
+    viewport.querySelectorAll('.repeat').forEach(node => node.classList.remove('repeat'));
+    if (cycle.length) {
+        stop(cycle[0]).classList.add('repeat');
+        const path = document.createElement('span');
+        path.textContent = cycle.map(label).join(' → ');
+        warning.append(tr('The dashed track returns to the same stop. Change a switch on this loop. / 破線の区間は同じ駅に戻ります。この区間の分岐器を切り替えてください。'), path);
+    }
     viewport.querySelectorAll('g[id^="rail-"]').forEach(rail => {
+        rail.classList.toggle('cycle', cycle.length > 0 && rails.slice(1 - cycle.length).includes(rail.id));
         rail.setAttribute('color', rails.includes(rail.id) ? '#ffc345' : '#9badad');
     });
     puzzle.switches.forEach(({id, exits}, i) => {

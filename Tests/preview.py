@@ -67,6 +67,17 @@ with sync_playwright() as playwright:
                     if (control.get_attribute("aria-pressed") == "true") != bool(mask & (1 << i)):
                         control.press("Space")
                 expected = "Delivered" if mask == win else "Loop" if index == 2 and mask == 1 else "Wrong stop"
+                warning = page.locator("#detour")
+                assert warning.is_visible() == (expected == "Loop")
+                if expected == "Loop":
+                    assert page.locator(".cycle").count() == 4
+                    assert page.locator("#rail-dock-inlet.cycle").count() == 0
+                    assert page.locator("#stop-inlet.repeat").count() == 1
+                    page.select_option("#language", "ja")
+                    assert warning.locator("span").inner_text() == "入江 → 水門 → 砂州 → 戻り線 → 入江"
+                    page.select_option("#language", "both")
+                else:
+                    assert page.locator(".cycle,.repeat").count() == 0
                 go.click()
                 page.wait_for_function("!document.querySelector('#go').disabled", timeout=2000)
                 result = page.locator("output").inner_text()
