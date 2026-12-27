@@ -40,7 +40,7 @@ with sync_playwright() as playwright:
 
         progress = page.locator("#progress")
         advance = page.locator("#next")
-        assert progress.inner_text().endswith("0/3") and advance.is_hidden()
+        assert "0/3" in progress.inner_text() and advance.is_hidden()
         page.locator("summary").press("Enter")
         stops = page.locator("#itinerary li")
         assert stops.all_inner_texts() == ["Crane / クレーン", "Switch / 分岐器", "Shed / 車庫"]
@@ -67,7 +67,7 @@ with sync_playwright() as playwright:
         assert button.get_attribute("aria-pressed") == "false"
         page.get_by_text("Wrong stop", exact=False).wait_for(timeout=7000)
         assert "translate(760 96)" in engine.get_attribute("transform")
-        assert progress.inner_text().endswith("0/3") and advance.is_hidden()
+        assert "0/3" in progress.inner_text() and advance.is_hidden()
         go.tap()
         check(False)
         assert "translate(120 160)" in engine.get_attribute("transform")
@@ -79,7 +79,7 @@ with sync_playwright() as playwright:
         page.locator("output").filter(has_text="配達完了").wait_for(timeout=1000 if width == 360 else 7000)
         assert "translate(760 224)" in engine.get_attribute("transform")
         assert 0 <= engine.bounding_box()["x"] < width - 32
-        assert progress.inner_text().endswith("1/3") and "Freight" in advance.inner_text()
+        assert "1/3" in progress.inner_text() and "Freight" in advance.inner_text()
         go.click()
         assert advance.is_hidden()
         check(True)
@@ -120,7 +120,7 @@ with sync_playwright() as playwright:
                 go.tap()
                 assert switches.first.is_enabled()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-        assert progress.inner_text().endswith("3/3") and advance.is_hidden()
+        assert "3/3" in progress.inner_text() and advance.is_hidden()
         assert page.locator("#level option").evaluate_all("opts => opts.every(o => o.text.startsWith('✓'))")
         page.select_option("#language", "ja")
         assert page.locator("#go").inner_text() == "発車"
@@ -168,12 +168,39 @@ with sync_playwright() as playwright:
         button.tap()
         go.tap()
         advance.wait_for(state="visible", timeout=2000)
-        assert progress.inner_text().endswith("2/3")
+        assert "2/3" in progress.inner_text()
         advance.press("Enter")
         assert page.locator("#level").evaluate("el => el.selectedIndex") == 2
         assert page.locator("#controls button:focus").count() == 1 and advance.is_hidden()
         assert not errors, errors
         page.close()
+    # A routed origin supplies real persistent storage without an external server.
+    saved = browser.new_page(reduced_motion="reduce")
+    saved.route("https://switchyard.test/", lambda route: route.fulfill(body=html, content_type="text/html"))
+    saved.goto("https://switchyard.test/")
+    saved.evaluate("""() => {
+        localStorage.setItem('switchyard.v1.solved.harbor', 'broken');
+        localStorage.setItem('switchyard.v1.solved.breakwater', '1');
+    }""")
+    saved.reload()
+    assert saved.locator("#progress").inner_text().endswith("1/3")
+    saved.select_option("#level", index=1)
+    for switch in saved.locator("#controls button").all():
+        switch.click()
+    saved.click("#go")
+    saved.locator("output").filter(has_text="Delivered").wait_for()
+    saved.reload()
+    assert saved.locator("#progress").inner_text().endswith("2/3")
+    assert saved.locator("#level option").evaluate_all("opts => opts.map(o => o.text.startsWith('✓'))") == [False, True, True]
+    saved.select_option("#level", index=0)
+    saved.select_option("#language", "ja")
+    saved.evaluate("() => { Storage.prototype.setItem = () => { throw new Error('quota'); }; }")
+    saved.click("#controls button")
+    saved.click("#go")
+    saved.locator("#progress").filter(has_text="今回のみ").wait_for()
+    assert "3/3" in saved.locator("#progress").inner_text()
+    saved.reload()
+    assert saved.locator("#progress").inner_text().endswith("2/3")
     browser.close()
 print("All 14 routes passed at 360 and 1100 pixels")
 

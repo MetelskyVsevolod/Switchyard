@@ -80,6 +80,24 @@ const puzzles = [PUZZLES];
 const select = document.querySelector('#level');
 const language = document.querySelector('#language');
 const solved = new Set();
+const saveKey = index => 'switchyard.v1.solved.' + puzzles[index].key;
+let sessionOnly = false;
+// Separate records keep unrelated wins intact after a partial or malformed save.
+puzzles.forEach((_, index) => {
+    try {
+        if (localStorage.getItem(saveKey(index)) === '1') solved.add(index);
+    } catch {
+        sessionOnly = true;
+    }
+});
+function recordDelivery(index) {
+    solved.add(index);
+    try {
+        localStorage.setItem(saveKey(index), '1');
+    } catch {
+        sessionOnly = true;
+    }
+}
 const next = document.querySelector('#next');
 const progress = document.querySelector('#progress');
 const levelNames = Array.from(select.options, option => option.textContent.split(' · ')[1]);
@@ -102,6 +120,7 @@ function updateProgress() {
     const complete = solved.size === puzzles.length;
     progress.textContent = (complete ? tr('All delivered / 全て配達完了') : tr('Solved / クリア')) +
         ' · ' + solved.size + '/' + puzzles.length;
+    if (sessionOnly && solved.size) progress.textContent += tr(' · Session only / ・今回のみ');
     const index = nextPuzzle();
     next.hidden = index < 0 || !locked || go.disabled || puzzle.routes[mask].trip.result !== 'Delivered';
     if (!next.hidden) next.textContent = tr('Next / 次へ') + ' · ' + tr(levelNames[index]);
@@ -247,7 +266,7 @@ go.addEventListener('click', () => {
         const points = trip.points;
         if (t >= 1) {
             place(...points[points.length - 1]);
-            if (trip.result === 'Delivered') solved.add(select.selectedIndex);
+            if (trip.result === 'Delivered') recordDelivery(select.selectedIndex);
             select.disabled = go.disabled = false;
             show();
             go.focus({preventScroll:true});

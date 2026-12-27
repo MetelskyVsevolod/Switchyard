@@ -61,9 +61,9 @@ The build replaces the demo only after Chromium passes the offline checks. Omit 
 Regenerate a map with `bash Tests/preview.sh freight > Docs/freight.svg` (harbor, freight, breakwater).
 配線図は同じコマンドでステージ名を指定して再生成できます。
 
-All three puzzles work offline. Each successful delivery marks the puzzle once in the level selector. **Next** skips solved puzzles. Reloading the page clears this session’s progress. Use the level selector to change maps. Retry keeps your switches, and changing maps restores the default route. Run `bash Tests/run.sh` to dispatch all 14 switch combinations across the three boards. Each has one winning configuration. Breakwater also has a return track that can trap the train in a loop. Dashed rails and a list of stops mark the repeating section. Change a switch on that section to escape.
+All three puzzles work offline. Each successful delivery marks the puzzle once in the level selector. **Next** skips solved puzzles. Wins are saved per puzzle in this browser. If storage is blocked or full, **Session only** means new wins may be lost on reload. Local file storage varies by browser. Use the level selector to change maps. Retry keeps your switches, and changing maps restores the default route. Run `bash Tests/run.sh` to dispatch all 14 switch combinations across the three boards. Each has one winning configuration. Breakwater also has a return track that can trap the train in a loop. Dashed rails and a list of stops mark the repeating section. Change a switch on that section to escape.
 
-オフラインで全 3 ステージを遊べます。配達に成功したステージにはチェックマークが付き、「次へ」で未クリアのステージに進めます。ページを再読み込みするとクリア状況はリセットされます。再挑戦時には分岐器の設定が維持され、ステージを変更すると初期設定に戻ります。`bash Tests/run.sh` で全 3 ステージの分岐器の組み合わせ 14 通りを検証できます。各ステージの正解は 1 通りです。「防波堤」では戻り線に入ると列車が同じ場所を巡ります。破線と駅名の一覧で示された区間の分岐器を切り替えると、循環を抜けられます。
+オフラインで全 3 ステージを遊べます。配達に成功したステージにはチェックマークが付き、「次へ」で未クリアのステージに進めます。クリア状況はステージごとにブラウザに保存されます。保存が制限されている場合や容量不足の場合は「今回のみ」と表示され、再読み込みで新しい記録が失われることがあります。ローカルファイルの保存動作はブラウザによって異なります。再挑戦時には分岐器の設定が維持され、ステージを変更すると初期設定に戻ります。`bash Tests/run.sh` で全 3 ステージの分岐器の組み合わせ 14 通りを検証できます。各ステージの正解は 1 通りです。「防波堤」では戻り線に入ると列車が同じ場所を巡ります。破線と駅名の一覧で示された区間の分岐器を切り替えると、循環を抜けられます。
 
 ## Level files / ステージファイル
 

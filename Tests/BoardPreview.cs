@@ -101,7 +101,7 @@ static class BoardPreview
     }
 
     // Precompute only the small, bundled puzzles. No level parser or solver runs in the browser.
-    static string Puzzle(Board board)
+    static string Puzzle(string key, Board board)
     {
         var ids = new List<string>();
         var switches = new List<string>();
@@ -132,7 +132,7 @@ static class BoardPreview
                 for (int i = repeat; i < route.Count; i++) cycle.Add(route[i]);
             trips.Add($"{{stops:'{string.Join(" ", route)}',cycle:'{string.Join(" ", cycle)}',rails:'{RailIds(run.Preview)}',end:'{route[route.Count - 1]}',trip:{Trip(run)}}}");
         }
-        return "{goal:'" + board.Yard.Destination + "',switches:[" + string.Join(",", switches) +
+        return "{key:'" + key + "',goal:'" + board.Yard.Destination + "',switches:[" + string.Join(",", switches) +
                "],routes:[\n" + string.Join(",\n", trips) + "]}";
     }
 
@@ -153,7 +153,7 @@ static class BoardPreview
             var svg = Render(key, board, new TrainRun(board).Preview);
             if (name == key) { Console.Write(svg); return; }
             templates.AppendLine("<template>" + svg.TrimEnd() + "</template>");
-            puzzles.Add(Puzzle(board));
+            puzzles.Add(Puzzle(key, board));
         }
         Console.Write(File.ReadAllText("Tools/Preview.html")
             .Replace("<!-- boards -->", templates.ToString().TrimEnd())
