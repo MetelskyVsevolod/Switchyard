@@ -1,13 +1,31 @@
 """Exercise the generated offline page in Chromium with Python Playwright."""
+import argparse
+import subprocess
+from tempfile import NamedTemporaryFile
 from shutil import which
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-html = (Path(__file__).resolve().parents[1] / "Docs/index.html").read_text(encoding="utf-8")
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--build", action="store_true",
+                    help="Generate a candidate and replace Docs/index.html only after all checks pass")
+args = parser.parse_args()
+target = Path(__file__).resolve().parents[1] / "Docs/index.html"
+if args.build:
+    if not __debug__:
+        parser.error("Build requires Python assertions")
+    data = subprocess.check_output(["bash", "Tests/preview.sh", "--interactive"], cwd=target.parents[1])
+else:
+    data = target.read_bytes()
+html = data.decode("utf-8")
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=which("chromium"))
     for width in (360, 1100):
         page = browser.new_page(viewport={"width": width, "height": 760}, has_touch=True)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on("request", lambda request: errors.append(request.url))
+        page.context.set_offline(True)
         page.set_content(html)
         fork = page.locator("#stop-fork circle")
         assert 0 <= fork.bounding_box()["x"] < width - 32
@@ -146,6 +164,19 @@ with sync_playwright() as playwright:
         advance.press("Enter")
         assert page.locator("#level").evaluate("el => el.selectedIndex") == 2
         assert page.locator("#controls button:focus").count() == 1 and advance.is_hidden()
+        assert not errors, errors
         page.close()
     browser.close()
 print("All 14 routes passed at 360 and 1100 pixels")
+
+if args.build:
+    # Same directory keeps replacement atomic even when /tmp is a different volume.
+    with NamedTemporaryFile(dir=target.parent, delete=False) as candidate:
+        path = Path(candidate.name)
+    try:
+        path.write_bytes(data)
+        path.chmod(0o644)
+        path.replace(target)
+    finally:
+        path.unlink(missing_ok=True)
+    print("Updated Docs/index.html")

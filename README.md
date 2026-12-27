@@ -27,7 +27,7 @@ Regenerate with Mono, then test with Python Playwright and Chromium installed.
 Mono で再生成し、Python 版 Playwright と Chromium で操作をテストします。
 
 ```sh
-bash Tests/preview.sh --interactive > Docs/index.html
+python3 Tests/preview.py --build
 python3 Tests/preview.py
 ```
 
