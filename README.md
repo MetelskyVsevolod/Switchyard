@@ -12,7 +12,7 @@ Route a cargo train through three harbor yards. Each switch gives you two exits.
 
 Save [Docs/index.html](Docs/index.html) with GitHub’s **Download raw file** button and open it in your browser. The single file includes the artwork and all routes. You can change languages during a trip.
 
-1. Follow the gold rails to see where the train will go. Aim for the green ring.
+1. Follow the gold rails to see where the train will go. Aim for the green ring. Open **Stops in order** below the controls to read the route without scrolling across the map.
 2. Tap a junction or use its button. With a button focused, press **Space** to switch tracks, **← / →** to move between junctions, or **Home / End** to jump to either end.
 3. Choose **Dispatch**. The switches lock until arrival. **Retry** keeps your route so you can fix one turn at a time.
 
@@ -20,7 +20,7 @@ Save [Docs/index.html](Docs/index.html) with GitHub’s **Download raw file** bu
 
 [Docs/index.html](Docs/index.html) を GitHub の **Download raw file** ボタンで保存し、ブラウザで開いてください。ファイル1つでオフラインでも遊べます。走行中も日本語・英語・併記を切り替えられます。
 
-1. 金色の線が現在の経路です。緑の輪が付いた目的地を目指しましょう。
+1. 金色の線が現在の経路です。緑の輪が付いた目的地を目指しましょう。操作ボタンの下にある「通過順」を開くと、地図をスクロールせずに経路を確認できます。
 2. 分岐器をタップするか、ボタンを選んで **スペースキー** で切り替えます。**← / →** で隣の分岐器に、**Home / End** で最初と最後の分岐器に移動できます。
 3. **発車** を押すと到着まで分岐器が固定されます。**再挑戦** では直前の設定が残るので、間違えた分岐だけを直せます。
 

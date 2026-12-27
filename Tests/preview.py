@@ -41,8 +41,12 @@ with sync_playwright() as playwright:
         progress = page.locator("#progress")
         advance = page.locator("#next")
         assert progress.inner_text().endswith("0/3") and advance.is_hidden()
+        page.locator("summary").press("Enter")
+        stops = page.locator("#itinerary li")
+        assert stops.all_inner_texts() == ["Crane / クレーン", "Switch / 分岐器", "Shed / 車庫"]
         check(False)
         fork.tap()
+        assert stops.last.inner_text() == "Pier / 埠頭"
         check(True)
         button.press("Space")
         check(False)
@@ -91,6 +95,8 @@ with sync_playwright() as playwright:
                     if (control.get_attribute("aria-pressed") == "true") != bool(mask & (1 << i)):
                         control.press("Space")
                 expected = "Delivered" if mask == win else "Loop" if index == 2 and mask == 1 else "Wrong stop"
+                assert stops.count() == page.locator('g[id^="rail-"][color="#ffc345"]').count() + 1
+                assert stops.last.inner_text() in page.locator("output").inner_text()
                 warning = page.locator("#detour")
                 assert warning.is_visible() == (expected == "Loop")
                 if expected == "Loop":
@@ -98,6 +104,8 @@ with sync_playwright() as playwright:
                     assert page.locator("#rail-dock-inlet.cycle").count() == 0
                     assert page.locator("#stop-inlet.repeat").count() == 1
                     page.select_option("#language", "ja")
+                    assert page.locator("summary").inner_text() == "通過順"
+                    assert stops.all_inner_texts() == ["ドック", "入江", "水門", "砂州", "戻り線", "入江"]
                     assert warning.locator("span").inner_text() == "入江 → 水門 → 砂州 → 戻り線 → 入江"
                     page.select_option("#language", "both")
                 else:

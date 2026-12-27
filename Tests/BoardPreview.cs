@@ -130,7 +130,7 @@ static class BoardPreview
             var cycle = new List<string>();
             if (repeat < route.Count - 1)
                 for (int i = repeat; i < route.Count; i++) cycle.Add(route[i]);
-            trips.Add($"{{cycle:'{string.Join(" ", cycle)}',rails:'{RailIds(run.Preview)}',end:'{route[route.Count - 1]}',trip:{Trip(run)}}}");
+            trips.Add($"{{stops:'{string.Join(" ", route)}',cycle:'{string.Join(" ", cycle)}',rails:'{RailIds(run.Preview)}',end:'{route[route.Count - 1]}',trip:{Trip(run)}}}");
         }
         return "{goal:'" + board.Yard.Destination + "',switches:[" + string.Join(",", switches) +
                "],routes:[\n" + string.Join(",\n", trips) + "]}";
