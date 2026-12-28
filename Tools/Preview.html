@@ -209,12 +209,9 @@ function loadBoard() {
         const button = document.createElement('button');
         controls.append(button);
         point.classList.add('switch');
-        function center() {
-            viewport.scrollLeft = point.transform.baseVal[0].matrix.e / 880 * viewport.scrollWidth - viewport.clientWidth / 2;
-        }
         button.addEventListener('focus', () => {
             point.classList.add('highlight');
-            center();
+            centerOn(point);
         });
         button.addEventListener('blur', () => point.classList.remove('highlight'));
         button.addEventListener('keydown', event => {
@@ -230,7 +227,7 @@ function loadBoard() {
             if (locked) return;
             mask ^= 1 << i;
             show();
-            center();
+            centerOn(point);
         }
         button.addEventListener('click', toggle);
         point.addEventListener('click', toggle);
@@ -242,9 +239,19 @@ const outcomes = {
     Delivered: 'Delivered / 配達完了',
     Loop: 'Loop / 循環経路'
 };
+function centerOn(node) {
+    const svg = node.ownerSVGElement;
+    const x = node.transform.baseVal[0].matrix.e;
+    viewport.scrollLeft = x / svg.viewBox.baseVal.width * svg.clientWidth - viewport.clientWidth / 2;
+}
+// On rotation keep the current subject visible, without overriding manual panning between resizes.
+new ResizeObserver(() => {
+    const focused = viewport.querySelector('.switch.highlight');
+    if (locked || focused) centerOn(locked ? engine : focused);
+}).observe(viewport);
 function place(x, y, angle = 0) {
     engine.setAttribute('transform', 'translate(' + x + ' ' + y + ') rotate(' + angle + ')');
-    viewport.scrollLeft = x / 880 * viewport.scrollWidth - viewport.clientWidth / 2;
+    centerOn(engine);
 }
 function plan() {
     lock(false);

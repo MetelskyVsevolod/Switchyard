@@ -154,6 +154,23 @@ with sync_playwright() as playwright:
                 assert element.evaluate("e => e.scrollWidth <= e.clientWidth")
             controls.last.tap()
             assert controls.last.get_attribute("aria-pressed") == "true"
+        if width == 1100:
+            # Rotate from a fully visible board to portrait while planning and after arrival.
+            for level in (1, 2):
+                page.select_option("#level", index=level)
+                controls.last.focus()
+                for subject in (".switch.highlight circle", "#engine"):
+                    if subject == "#engine":
+                        controls.first.click()
+                        controls.last.click()
+                        go.click()
+                        page.locator("output").filter(has_text="Delivered").wait_for()
+                    page.set_viewport_size({"width": 320, "height": 640})
+                    page.wait_for_function("""selector => {
+                        const box = document.querySelector(selector).getBoundingClientRect();
+                        return box.left >= 0 && box.right <= innerWidth;
+                    }""", arg=subject, timeout=2000)
+                    page.set_viewport_size({"width": width, "height": 760})
         # Solve Freight first. The next action must skip it when Harbor is completed.
         page.goto("about:blank")
         page.set_content(html)
