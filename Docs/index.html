@@ -16,6 +16,7 @@ svg{display:block;width:100%;min-width:700px}
 .switch path{pointer-events:none}
 .switch:hover circle{stroke:#ffc345}
 button{cursor:pointer;border:0;border-radius:6px;padding:1rem;background:#ffc345;color:#132e3a;font:inherit;font-weight:bold}
+#reset{background:transparent;border:1px solid #76beb9;color:#fff3d6;padding:.65rem}
 #go{background:#68eec2}
 #next{background:#fff3d6}
 #progress{font-weight:600;color:#ffe1a2;font-variant-numeric:tabular-nums}
@@ -468,6 +469,7 @@ button,select{min-height:44px;touch-action:manipulation}
 <output aria-live="polite"></output>
 <button id="go" type="button">Dispatch / 発車</button>
 <button id="next" type="button" hidden></button>
+<button id="reset" type="button"></button>
 </footer>
 <details>
 <summary></summary>
@@ -557,6 +559,7 @@ function translate() {
 const viewport = document.querySelector('section');
 const controls = document.querySelector('#controls');
 const statusLine = document.querySelector('output');
+const reset = document.querySelector('#reset');
 const go = document.querySelector('#go');
 const stop = id => viewport.querySelector('#stop-' + id);
 const label = id => stop(id).querySelector('text').textContent;
@@ -569,6 +572,8 @@ function show() {
         item.textContent = label(id);
         return item;
     }));
+    reset.textContent = tr('Reset switches / 分岐器を初期化');
+    reset.disabled = go.disabled || (!locked && mask === 0);
     const rails = route.rails.split(' ');
     const cycle = route.cycle ? route.cycle.split(' ') : [];
     const warning = document.querySelector('#detour');
@@ -702,6 +707,11 @@ go.addEventListener('click', () => {
         requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
+});
+reset.addEventListener('click', () => {
+    mask = 0;
+    plan();
+    controls.firstElementChild.focus();
 });
 next.addEventListener('click', () => {
     const index = nextPuzzle();

@@ -54,9 +54,11 @@ with sync_playwright() as playwright:
         check(True)
         button.click()
         go = page.locator("#go")
+        reset = page.locator("#reset")
+        assert reset.is_disabled()
         engine = page.locator("#engine")
         go.press("Enter")
-        assert button.is_disabled() and go.is_disabled() and page.locator("#level").is_disabled()
+        assert reset.is_disabled() and button.is_disabled() and go.is_disabled() and page.locator("#level").is_disabled()
         page.wait_for_function("document.querySelector('#engine').transform.baseVal[0].matrix.e > 150")
         page.select_option("#language", "ja")
         assert page.locator("output").inner_text() == "輸送中"
@@ -84,6 +86,10 @@ with sync_playwright() as playwright:
         assert advance.is_hidden()
         check(True)
         assert button.is_enabled()
+        reset.press("Enter")
+        check(False)
+        assert reset.is_disabled() and "1/3" in progress.inner_text()
+        assert button.evaluate("b => b === document.activeElement")
         page.emulate_media(reduced_motion="reduce")
         for index, count, win, goal in [(0, 1, 1, "Pier"), (1, 2, 3, "Ferry"), (2, 3, 5, "Beacon")]:
             page.select_option("#level", index=index)
@@ -171,6 +177,12 @@ with sync_playwright() as playwright:
                         return box.left >= 0 && box.right <= innerWidth;
                     }""", arg=subject, timeout=2000)
                     page.set_viewport_size({"width": width, "height": 760})
+        page.select_option("#language", "ja")
+        assert reset.inner_text() == "分岐器を初期化"
+        reset.tap()
+        assert reset.is_disabled() and page.locator("#controls [aria-pressed=true]").count() == 0
+        assert "3/3" in progress.inner_text() and go.inner_text() == "発車"
+        assert page.locator("#detour").is_hidden()
         # Solve Freight first. The next action must skip it when Harbor is completed.
         page.goto("about:blank")
         page.set_content(html)
