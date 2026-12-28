@@ -307,6 +307,9 @@ next.addEventListener('click', () => {
 });
 language.addEventListener('change', translate);
 select.addEventListener('change', loadBoard);
+// Resume in campaign order, even when earlier deliveries were completed out of order.
+const unfinished = puzzles.findIndex((_, index) => !solved.has(index));
+select.selectedIndex = unfinished < 0 ? 0 : unfinished;
 loadBoard();
 </script>
 </html>

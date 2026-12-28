@@ -230,6 +230,20 @@ with sync_playwright() as playwright:
     assert "3/3" in saved.locator("#progress").inner_text()
     saved.reload()
     assert saved.locator("#progress").inner_text().endswith("2/3")
+    # Finish the missing delivery after storage becomes writable again.
+    assert saved.locator("#level").evaluate("el => el.selectedIndex") == 0
+    saved.click("#controls button")
+    saved.click("#go")
+    saved.locator("output").filter(has_text="Delivered").wait_for()
+    saved.reload()
+    assert saved.locator("#progress").inner_text().endswith("3/3")
+    assert saved.locator("#level").evaluate("el => el.selectedIndex") == 0
+    for key, expected in [("breakwater", 2), ("freight", 1)]:
+        saved.evaluate("key => localStorage.removeItem('switchyard.v1.solved.' + key)", key)
+        saved.reload()
+        assert saved.locator("#level").evaluate("el => el.selectedIndex") == expected
+        assert saved.locator("#controls button").count() == expected + 1
+        assert saved.locator("#controls [aria-pressed=true]").count() == 0
     browser.close()
 print("All 14 routes passed at 360 and 1100 pixels")
 
