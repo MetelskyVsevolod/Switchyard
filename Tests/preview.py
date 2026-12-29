@@ -230,6 +230,9 @@ with sync_playwright() as playwright:
     assert "3/3" in saved.locator("#progress").inner_text()
     saved.reload()
     assert saved.locator("#progress").inner_text().endswith("2/3")
+    assert saved.locator("#language").input_value() == "ja"
+    assert saved.locator("#go").inner_text() == "発車"
+    saved.select_option("#language", "en")
     # Finish the missing delivery after storage becomes writable again.
     assert saved.locator("#level").evaluate("el => el.selectedIndex") == 0
     saved.click("#controls button")
@@ -244,6 +247,14 @@ with sync_playwright() as playwright:
         assert saved.locator("#level").evaluate("el => el.selectedIndex") == expected
         assert saved.locator("#controls button").count() == expected + 1
         assert saved.locator("#controls [aria-pressed=true]").count() == 0
+    assert saved.locator("#language").input_value() == "en"
+    saved.select_option("#language", "both")
+    saved.reload()
+    assert saved.evaluate("localStorage.getItem('switchyard.v1.language')") == "both"
+    saved.evaluate("localStorage.setItem('switchyard.v1.language', 'unknown')")
+    saved.reload()
+    assert saved.locator("#go").inner_text() == "Dispatch / 発車"
+    assert saved.locator("#progress").inner_text().endswith("1/3")
     browser.close()
 print("All 14 routes passed at 360 and 1100 pixels")
 

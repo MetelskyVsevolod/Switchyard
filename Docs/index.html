@@ -720,7 +720,22 @@ next.addEventListener('click', () => {
     loadBoard();
     controls.firstElementChild.focus();
 });
-language.addEventListener('change', translate);
+const languageKey = 'switchyard.v1.language';
+language.value = 'both';
+try {
+    const saved = localStorage.getItem(languageKey);
+    if (Array.from(language.options).some(option => option.value === saved)) language.value = saved;
+} catch {
+    // Browsers can block storage for local HTML files.
+}
+language.addEventListener('change', () => {
+    translate();
+    try {
+        localStorage.setItem(languageKey, language.value);
+    } catch {
+        // Keep the selected language for this visit even if the preference cannot be saved.
+    }
+});
 select.addEventListener('change', loadBoard);
 // Resume in campaign order, even when earlier deliveries were completed out of order.
 const unfinished = puzzles.findIndex((_, index) => !solved.has(index));
