@@ -29,7 +29,7 @@ button[aria-pressed=true]{box-shadow:inset 0 -5px #a15519;background:#ffe1a2}
 #engine{pointer-events:none}
 details{margin:0 4%;border-top:1px solid #477780}
 summary{cursor:pointer;line-height:1.5;padding:.75rem 0;color:#ffe1a2}
-#itinerary{line-height:1.7;margin:0 0 1rem;padding-left:2rem}
+#itinerary,#attempts{line-height:1.7;margin:0 0 1rem;padding-left:2rem}
 output{font-weight:bold;line-height:1.7}
 .cycle path:last-child{stroke:#873122;stroke-width:9;stroke-dasharray:10 6}
 .repeat circle{stroke-dasharray:9 4;stroke-width:7}
@@ -73,8 +73,12 @@ button,select{min-height:44px;touch-action:manipulation}
 <button id="reset" type="button"></button>
 </footer>
 <details>
-<summary></summary>
+<summary id="route-title"></summary>
 <ol id="itinerary" aria-live="polite"></ol>
+</details>
+<details id="history" hidden>
+<summary></summary>
+<ol id="attempts"></ol>
 </details>
 </main>
 <script>
@@ -149,9 +153,25 @@ const go = document.querySelector('#go');
 const stop = id => viewport.querySelector('#stop-' + id);
 const label = id => stop(id).querySelector('text').textContent;
 let puzzle, engine, mask, locked;
+// Keep only completed dispatches. Reuse their route data when changing languages.
+const recent = puzzles.map(() => []);
+function showHistory() {
+    const attempts = recent[select.selectedIndex];
+    const panel = document.querySelector('#history');
+    panel.hidden = attempts.length === 0;
+    panel.querySelector('summary').textContent = tr('Recent trips / 走行履歴') + ' · ' + attempts.length;
+    panel.querySelector('ol').replaceChildren(...attempts.map(route => {
+        const item = document.createElement('li');
+        const result = document.createElement('strong');
+        result.textContent = tr(outcomes[route.trip.result]);
+        item.append(result, ' · ' + route.stops.split(' ').map(label).join(' → '));
+        return item;
+    }));
+}
 function show() {
+    showHistory();
     const route = puzzle.routes[mask];
-    document.querySelector('summary').textContent = tr('Stops in order / 通過順');
+    document.querySelector('#route-title').textContent = tr('Stops in order / 通過順');
     document.querySelector('#itinerary').replaceChildren(...route.stops.split(' ').map(id => {
         const item = document.createElement('li');
         item.textContent = label(id);
@@ -278,6 +298,9 @@ go.addEventListener('click', () => {
         const points = trip.points;
         if (t >= 1) {
             place(...points[points.length - 1]);
+            const attempts = recent[select.selectedIndex];
+            attempts.unshift(route);
+            if (attempts.length > 5) attempts.pop();
             if (trip.result === 'Delivered') recordDelivery(select.selectedIndex);
             select.disabled = go.disabled = false;
             show();

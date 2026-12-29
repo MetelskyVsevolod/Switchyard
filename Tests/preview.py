@@ -41,7 +41,7 @@ with sync_playwright() as playwright:
         progress = page.locator("#progress")
         advance = page.locator("#next")
         assert "0/3" in progress.inner_text() and advance.is_hidden()
-        page.locator("summary").press("Enter")
+        page.locator("#route-title").press("Enter")
         stops = page.locator("#itinerary li")
         assert stops.all_inner_texts() == ["Crane / クレーン", "Switch / 分岐器", "Shed / 車庫"]
         check(False)
@@ -59,6 +59,9 @@ with sync_playwright() as playwright:
         engine = page.locator("#engine")
         go.press("Enter")
         assert reset.is_disabled() and button.is_disabled() and go.is_disabled() and page.locator("#level").is_disabled()
+        history = page.locator("#history")
+        attempts = page.locator("#attempts li")
+        assert history.is_hidden()
         page.wait_for_function("document.querySelector('#engine').transform.baseVal[0].matrix.e > 150")
         page.select_option("#language", "ja")
         assert page.locator("output").inner_text() == "輸送中"
@@ -67,7 +70,9 @@ with sync_playwright() as playwright:
         page.select_option("#language", "both")
         fork.tap()
         assert button.get_attribute("aria-pressed") == "false"
-        page.get_by_text("Wrong stop", exact=False).wait_for(timeout=7000)
+        page.locator("output").filter(has_text="Wrong stop").wait_for(timeout=7000)
+        history.locator("summary").press("Enter")
+        assert attempts.count() == 1 and attempts.first.inner_text().startswith("Wrong stop")
         assert "translate(760 96)" in engine.get_attribute("transform")
         assert "0/3" in progress.inner_text() and advance.is_hidden()
         go.tap()
@@ -95,6 +100,9 @@ with sync_playwright() as playwright:
             page.select_option("#level", index=index)
             switches = page.locator("#controls button")
             assert switches.count() == count
+            if index:
+                assert history.is_hidden() and attempts.count() == 0
+            previous = attempts.all_inner_texts()
             for mask in range(1 << count):
                 for i in range(count):
                     control = switches.nth(i)
@@ -110,7 +118,7 @@ with sync_playwright() as playwright:
                     assert page.locator("#rail-dock-inlet.cycle").count() == 0
                     assert page.locator("#stop-inlet.repeat").count() == 1
                     page.select_option("#language", "ja")
-                    assert page.locator("summary").inner_text() == "通過順"
+                    assert page.locator("#route-title").inner_text() == "通過順"
                     assert stops.all_inner_texts() == ["ドック", "入江", "水門", "砂州", "戻り線", "入江"]
                     assert warning.locator("span").inner_text() == "入江 → 水門 → 砂州 → 戻り線 → 入江"
                     page.select_option("#language", "both")
@@ -120,6 +128,8 @@ with sync_playwright() as playwright:
                 page.wait_for_function("!document.querySelector('#go').disabled", timeout=2000)
                 result = page.locator("output").inner_text()
                 assert result.startswith(expected), (index, mask, result)
+                previous.insert(0, result.split(" · ")[0] + " · " + " → ".join(stops.all_inner_texts()))
+                assert attempts.all_inner_texts() == previous[:5]
                 if mask == win:
                     assert goal in result
                 assert switches.first.is_disabled()
@@ -135,8 +145,11 @@ with sync_playwright() as playwright:
         go.click()
         page.wait_for_function("!document.querySelector('#go').disabled")
         assert page.locator("output").inner_text() == "配達完了 · 埠頭"
+        assert attempts.count() == 5
+        assert attempts.first.inner_text() == "配達完了 · クレーン → 分岐器 → 埠頭"
         page.select_option("#language", "en")
         assert page.locator("output").inner_text() == "Delivered · Pier"
+        assert attempts.first.inner_text() == "Delivered · Crane → Switch → Pier"
         assert go.inner_text() == "Play again" and button.is_disabled()
         go.click()
         assert button.inner_text() == "Switch → Pier"
