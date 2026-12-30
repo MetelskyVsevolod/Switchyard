@@ -241,16 +241,30 @@ with sync_playwright() as playwright:
     saved.click("#go")
     saved.locator("#progress").filter(has_text="今回のみ").wait_for()
     assert "3/3" in saved.locator("#progress").inner_text()
+    assert saved.inner_text("#save-again") == "保存を再試行"
+    saved.click("#save-again")
+    assert saved.is_visible("#save-again")
     saved.reload()
     assert saved.locator("#progress").inner_text().endswith("2/3")
     assert saved.locator("#language").input_value() == "ja"
     assert saved.locator("#go").inner_text() == "発車"
     saved.select_option("#language", "en")
-    # Finish the missing delivery after storage becomes writable again.
+    # Recover from a temporary write failure without replaying Harbor.
+    saved.evaluate("""() => {
+        const write = Storage.prototype.setItem;
+        Storage.prototype.setItem = function(...args) {
+            Storage.prototype.setItem = write;
+            throw new Error('temporary quota failure');
+        };
+    }""")
     assert saved.locator("#level").evaluate("el => el.selectedIndex") == 0
     saved.click("#controls button")
     saved.click("#go")
     saved.locator("output").filter(has_text="Delivered").wait_for()
+    assert saved.inner_text("#save-again") == "Retry save"
+    saved.click("#save-again")
+    assert saved.is_hidden("#save-again")
+    assert "Session only" not in saved.inner_text("#progress")
     saved.reload()
     assert saved.locator("#progress").inner_text().endswith("3/3")
     assert saved.locator("#level").evaluate("el => el.selectedIndex") == 0
