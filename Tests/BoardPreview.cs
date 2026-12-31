@@ -142,8 +142,28 @@ static class BoardPreview
         Console.OutputEncoding = new UTF8Encoding(false);
         string name = args.Length == 0 ? "harbor" : args[0];
         var names = new[] { "harbor", "freight", "breakwater" };
+        // Independent reference for persisted trips, bypassing TrainRun and the HTML table.
+        if (args.Length == 1 && name == "--dispatch")
+        {
+            foreach (var key in names)
+            {
+                var yard = Load(key).Yard;
+                var ids = new List<string>(yard.TrackIds).FindAll(yard.IsSwitch);
+                if (ids.Count > 8) throw new InvalidOperationException("Too many switch combinations");
+                for (int mask = 0; mask < (1 << ids.Count); mask++)
+                {
+                    var diverted = new List<string>();
+                    for (int i = 0; i < ids.Count; i++)
+                        if ((mask & (1 << i)) != 0) diverted.Add(ids[i]);
+                    var trip = new Dispatch(yard, diverted);
+                    Console.WriteLine("{0}\t{1}\t{2}\t{3}\t{4}", key, mask,
+                        string.Join(" ", ids), string.Join(" ", trip.Route), trip.Result);
+                }
+            }
+            return;
+        }
         if (args.Length > 1 || (name != "--interactive" && Array.IndexOf(names, name) < 0))
-            throw new ArgumentException("Usage: Tests/preview.sh [harbor|freight|breakwater|--interactive]");
+            throw new ArgumentException("Usage: Tests/preview.sh [harbor|freight|breakwater|--interactive|--dispatch]");
         var templates = new StringBuilder();
         var puzzles = new List<string>();
         foreach (var key in names)

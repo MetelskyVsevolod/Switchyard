@@ -43,9 +43,13 @@ python3 -m playwright install chromium
 bash Tests/run.sh
 bash Tests/pack.sh
 python3 Tests/preview.py --build
+python3 Tests/history.py
 bash Tests/locale.sh
 python3 Tests/capture.py
 ```
+
+`Tests/history.py` checks saved routes against C# Dispatch and restores every switch after reload.
+`Tests/history.py` は走行履歴を C# の Dispatch と照合し、再読み込み後の全分岐器の復元を確認します。
 
 The build replaces the demo only after Chromium passes the offline checks. Omit `--build` to test the existing file. The last command refreshes both screenshots.
 オフラインテストに合格するとブラウザ版が更新されます。既存ファイルの確認には `--build` を外してください。最後のコマンドで上の画像を2枚とも撮り直せます。
