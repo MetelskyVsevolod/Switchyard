@@ -29,6 +29,8 @@ button[aria-pressed=true]{box-shadow:inset 0 -5px #a15519;background:#ffe1a2}
 #engine{pointer-events:none}
 details{margin:0 4%;border-top:1px solid #477780}
 summary{cursor:pointer;line-height:1.5;padding:.75rem 0;color:#ffe1a2}
+#attempts button{display:block;width:100%;text-align:left;min-height:44px;background:#173f4b;color:inherit;padding:.65rem;margin:.35rem 0;overflow-wrap:anywhere}
+#attempts strong{color:#ffc345}
 #itinerary,#attempts{line-height:1.7;margin:0 0 1rem;padding-left:2rem}
 output{font-weight:bold;line-height:1.7}
 .cycle path:last-child{stroke:#873122;stroke-width:9;stroke-dasharray:10 6}
@@ -78,6 +80,7 @@ button,select{min-height:44px;touch-action:manipulation}
 </details>
 <details id="history" hidden>
 <summary></summary>
+<p id="restore-tip"></p>
 <ol id="attempts"></ol>
 </details>
 </main>
@@ -175,11 +178,22 @@ function showHistory() {
     const panel = document.querySelector('#history');
     panel.hidden = attempts.length === 0;
     panel.querySelector('summary').textContent = tr('Recent trips / 走行履歴') + ' · ' + attempts.length;
-    panel.querySelector('ol').replaceChildren(...attempts.map(route => {
+    document.querySelector('#restore-tip').textContent = tr('Choose a trip to restore its switches. / 走行履歴を選ぶと分岐器の設定を復元できます。');
+    panel.querySelector('ol').replaceChildren(...attempts.map(savedMask => {
+        const route = puzzle.routes[savedMask];
         const item = document.createElement('li');
         const result = document.createElement('strong');
         result.textContent = tr(outcomes[route.trip.result]);
-        item.append(result, ' · ' + route.stops.split(' ').map(label).join(' → '));
+        const restore = document.createElement('button');
+        restore.disabled = go.disabled;
+        restore.append(result, ' · ' + route.stops.split(' ').map(label).join(' → '));
+        restore.addEventListener('click', () => {
+            if (go.disabled) return;
+            mask = savedMask;
+            plan();
+            controls.firstElementChild.focus();
+        });
+        item.append(restore);
         return item;
     }));
 }
@@ -314,7 +328,7 @@ go.addEventListener('click', () => {
         if (t >= 1) {
             place(...points[points.length - 1]);
             const attempts = recent[select.selectedIndex];
-            attempts.unshift(route);
+            attempts.unshift(mask);
             if (attempts.length > 5) attempts.pop();
             if (trip.result === 'Delivered') recordDelivery(select.selectedIndex);
             select.disabled = go.disabled = false;

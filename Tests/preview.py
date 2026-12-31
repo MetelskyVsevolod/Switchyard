@@ -83,8 +83,21 @@ with sync_playwright() as playwright:
         if width == 360:
             page.emulate_media(reduced_motion="reduce")
         go.click()
+        if width == 1100:
+            assert attempts.first.locator("button").is_disabled()
         page.locator("output").filter(has_text="配達完了").wait_for(timeout=1000 if width == 360 else 7000)
         assert "translate(760 224)" in engine.get_attribute("transform")
+        # Recall a failed trip after arrival, then restore the winning plan by keyboard.
+        attempts.nth(1).locator("button").tap()
+        check(False)
+        assert button.is_enabled() and button.evaluate("b => b === document.activeElement")
+        assert "translate(120 160)" in engine.get_attribute("transform")
+        assert attempts.count() == 2 and advance.is_hidden() and "1/3" in progress.inner_text()
+        attempts.first.locator("button").press("Enter")
+        check(True)
+        assert attempts.count() == 2 and go.inner_text().startswith("Dispatch")
+        go.click()
+        page.locator("output").filter(has_text="配達完了").wait_for(timeout=7000)
         assert 0 <= engine.bounding_box()["x"] < width - 32
         assert "1/3" in progress.inner_text() and "Freight" in advance.inner_text()
         go.click()

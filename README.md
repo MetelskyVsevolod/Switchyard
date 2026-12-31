@@ -14,7 +14,7 @@ Save [Docs/index.html](Docs/index.html) with GitHub’s **Download raw file** bu
 
 1. Follow the gold rails to see where the train will go. Aim for the green ring. Open **Stops in order** below the controls to read the route without scrolling across the map.
 2. Tap a junction or use its button. With a button focused, press **Space** to switch tracks, **← / →** to move between junctions, or **Home / End** to jump to either end.
-3. Choose **Dispatch**. The switches lock until arrival. **Retry** keeps your route so you can fix one turn at a time. **Reset switches** restores the starting route without clearing completed deliveries. **Recent trips** lists the last five finished runs for this puzzle, newest first. Reloading clears the list.
+3. Choose **Dispatch**. The switches lock until arrival. **Retry** keeps your route so you can fix one turn at a time. **Reset switches** restores the starting route without clearing completed deliveries. **Recent trips** lists the last five finished runs for this puzzle, newest first. Select a trip to restore every switch and return to planning without dispatching. Reloading clears the list.
 
 ## 遊び方
 
@@ -22,7 +22,7 @@ Save [Docs/index.html](Docs/index.html) with GitHub’s **Download raw file** bu
 
 1. 金色の線が現在の経路です。緑の輪が付いた目的地を目指しましょう。操作ボタンの下にある「通過順」を開くと、地図をスクロールせずに経路を確認できます。
 2. 分岐器をタップするか、ボタンを選んで **スペースキー** で切り替えます。**← / →** で隣の分岐器に、**Home / End** で最初と最後の分岐器に移動できます。
-3. **発車** を押すと到着まで分岐器が固定されます。**再挑戦** では直前の設定が残るので、間違えた分岐だけを直せます。「分岐器を初期化」でクリア状況を残したまま初期経路に戻せます。「走行履歴」ではステージごとに直近 5 回の経路と結果を新しい順に確認できます。再読み込みで履歴は消えます。
+3. **発車** を押すと到着まで分岐器が固定されます。**再挑戦** では直前の設定が残るので、間違えた分岐だけを直せます。「分岐器を初期化」でクリア状況を残したまま初期経路に戻せます。「走行履歴」ではステージごとに直近 5 回の経路と結果を新しい順に確認できます。履歴を選ぶと全分岐器の設定が復元され、発車前の状態に戻ります。再読み込みで履歴は消えます。
 
 ![防波堤で入江に戻るループを破線で示した画面](Docs/breakwater-ja.png)
 
