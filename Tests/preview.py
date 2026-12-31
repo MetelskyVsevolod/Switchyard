@@ -247,6 +247,24 @@ with sync_playwright() as playwright:
     saved.reload()
     assert saved.locator("#progress").inner_text().endswith("2/3")
     assert saved.locator("#level option").evaluate_all("opts => opts.map(o => o.text.startsWith('✓'))") == [False, True, True]
+    # History is independent of wins and validated against the active route table.
+    saved.select_option("#level", index=1)
+    saved.click("#history summary")
+    saved.click("#attempts button")
+    assert saved.locator("#controls [aria-pressed=true]").count() == 2
+    saved.evaluate("""() => {
+        const key = 'switchyard.v1.trips.freight';
+        const [entry] = JSON.parse(localStorage.getItem(key));
+        const stale = [...entry];
+        stale[1] = 'unrelated stops';
+        localStorage.setItem(key, JSON.stringify([null, [-1], stale, entry, [999]]));
+        localStorage.setItem('switchyard.v1.trips.harbor', '{broken');
+    }""")
+    saved.reload()
+    assert saved.is_hidden("#history")
+    saved.select_option("#level", index=1)
+    assert saved.locator("#attempts li").count() == 1
+    assert saved.locator("#progress").inner_text().endswith("2/3")
     saved.select_option("#level", index=0)
     saved.select_option("#language", "ja")
     saved.evaluate("() => { Storage.prototype.setItem = () => { throw new Error('quota'); }; }")

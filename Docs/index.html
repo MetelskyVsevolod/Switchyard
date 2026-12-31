@@ -587,7 +587,39 @@ const stop = id => viewport.querySelector('#stop-' + id);
 const label = id => stop(id).querySelector('text').textContent;
 let puzzle, engine, mask, locked;
 // Keep only completed dispatches. Reuse their route data when changing languages.
-const recent = puzzles.map(() => []);
+const historyKey = board => 'switchyard.v1.trips.' + board.key;
+function tripEntry(board, index) {
+    const route = board.routes[index];
+    return [index, route.stops, route.trip.result, board.switches];
+}
+const recent = puzzles.map(board => {
+    try {
+        const raw = localStorage.getItem(historyKey(board));
+        if (!raw || raw.length > 16384) return [];
+        const entries = JSON.parse(raw);
+        if (!Array.isArray(entries)) return [];
+        // A route index can change meaning after a board edit.
+        return entries.slice(0, 5).filter(entry => {
+            if (!Array.isArray(entry)) return false;
+            const index = entry[0];
+            return Number.isInteger(index) && index >= 0 && index < board.routes.length &&
+                JSON.stringify(entry) === JSON.stringify(tripEntry(board, index));
+        }).map(entry => entry[0]);
+    } catch {
+        return [];
+    }
+});
+function rememberTrip() {
+    const attempts = recent[select.selectedIndex];
+    attempts.unshift(mask);
+    if (attempts.length > 5) attempts.pop();
+    try {
+        const entries = attempts.map(index => tripEntry(puzzle, index));
+        localStorage.setItem(historyKey(puzzle), JSON.stringify(entries));
+    } catch {
+        // Keep the history available for this visit even without storage.
+    }
+}
 function showHistory() {
     const attempts = recent[select.selectedIndex];
     const panel = document.querySelector('#history');
@@ -742,10 +774,8 @@ go.addEventListener('click', () => {
         const points = trip.points;
         if (t >= 1) {
             place(...points[points.length - 1]);
-            const attempts = recent[select.selectedIndex];
-            attempts.unshift(mask);
-            if (attempts.length > 5) attempts.pop();
             if (trip.result === 'Delivered') recordDelivery(select.selectedIndex);
+            rememberTrip();
             select.disabled = go.disabled = false;
             show();
             go.focus({preventScroll:true});
