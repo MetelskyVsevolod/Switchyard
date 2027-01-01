@@ -521,6 +521,15 @@ puzzles.forEach((_, index) => {
         // Keep other puzzle records readable.
     }
 });
+// A delivery in another tab can change the next destination, even during a trip.
+window.addEventListener('storage', event => {
+    if (event.newValue !== '1') return;
+    const index = puzzles.findIndex((_, i) => saveKey(i) === event.key);
+    if (index < 0 || event.storageArea !== localStorage) return;
+    solved.add(index);
+    unsaved.delete(index);
+    updateProgress();
+});
 function flushWins() {
     for (const index of unsaved) {
         try {

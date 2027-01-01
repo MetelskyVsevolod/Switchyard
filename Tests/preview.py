@@ -260,6 +260,25 @@ with sync_playwright() as playwright:
     guide.select_option("#level", index=0)
     assert tip.is_visible() and "分岐器" in tip.inner_text()
     guide.close()
+    # Finishing Freight in another tab must not reset the Harbor arrival screen.
+    tabs = browser.new_context(reduced_motion="reduce")
+    tabs.route("https://yard.test/", lambda route: route.fulfill(body=html, content_type="text/html"))
+    harbor, freight = tabs.new_page(), tabs.new_page()
+    for tab in (harbor, freight):
+        tab.goto("https://yard.test/")
+    freight.select_option("#level", index=1)
+    for tab in (harbor, freight):
+        for control in tab.locator("#controls button").all():
+            control.click()
+        tab.click("#go")
+        tab.locator("output").filter(has_text="Delivered").wait_for()
+    harbor.locator("#next").filter(has_text="Breakwater").wait_for(timeout=2000)
+    for tab in (harbor, freight):
+        assert "2/3" in tab.inner_text("#progress")
+        assert "Delivered" in tab.inner_text("output")
+    harbor.click("#next")
+    assert harbor.locator("#level").evaluate("el => el.selectedIndex") == 2
+    tabs.close()
     # A routed origin supplies real persistent storage without an external server.
     saved = browser.new_page(reduced_motion="reduce")
     saved.route("https://switchyard.test/", lambda route: route.fulfill(body=html, content_type="text/html"))
