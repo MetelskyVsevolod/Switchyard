@@ -17,6 +17,8 @@ svg{display:block;width:100%;min-width:700px}
 .switch:hover circle{stroke:#ffc345}
 button{cursor:pointer;border:0;border-radius:6px;padding:1rem;background:#ffc345;color:#132e3a;font:inherit;font-weight:bold}
 #reset{background:transparent;border:1px solid #76beb9;color:#fff3d6;padding:.65rem}
+#guide{margin:0 4% .75rem;padding:.6rem .85rem;border-left:4px solid #68eec2;background:#173f4b;line-height:1.5}
+#guide button{background:transparent;color:#ffe1a2;padding:.4rem;text-decoration:underline}
 #go{background:#68eec2}
 #next{background:#fff3d6}
 #progress{font-weight:600;color:#ffe1a2;font-variant-numeric:tabular-nums}
@@ -67,6 +69,10 @@ button,select{min-height:44px;touch-action:manipulation}
 <!-- boards -->
 <section aria-label="Railway / 線路"></section>
 <p id="detour" role="status" hidden></p>
+<div id="guide" hidden>
+<span id="instruction" role="status"></span>
+<button id="guide-toggle" type="button" aria-controls="instruction"></button>
+</div>
 <footer>
 <div id="controls" role="group"></div>
 <output aria-live="polite"></output>
@@ -229,7 +235,33 @@ function showHistory() {
         return item;
     }));
 }
+const guide = document.querySelector('#guide');
+const guideToggle = document.querySelector('#guide-toggle');
+const guideKey = 'switchyard.v1.harbor-guide';
+let skipped = false;
+try { skipped = localStorage.getItem(guideKey) === 'skip'; } catch {}
+function showGuide() {
+    guide.hidden = puzzle.key !== 'harbor';
+    if (guide.hidden) return;
+    const instruction = document.querySelector('#instruction');
+    guideToggle.textContent = skipped ? tr('Show guide / ガイドを表示') : tr('Hide guide / ガイドを隠す');
+    guideToggle.setAttribute('aria-expanded', String(!skipped));
+    instruction.hidden = skipped;
+    const ready = puzzle.routes[mask].trip.result === 'Delivered';
+    instruction.textContent = skipped ? '' : go.disabled ?
+        tr('Watch the train follow the gold track. / 金色の線路を列車が進みます。') :
+        locked ? (ready ? tr('Delivered! Try the next yard or play again. / 配達完了！次のステージへ進むか、もう一度遊べます。') :
+            tr('Choose Retry to unlock the switch. / 再挑戦で分岐器を操作できます。')) :
+        ready ? tr('The track leads to the pier. Choose Dispatch. / 埠頭への線路がつながりました。発車を選びましょう。') :
+            tr('Tap the switch or use the switch button to route the train to the pier. / 分岐器か下のボタンを押して埠頭に切り替えましょう。');
+}
+guideToggle.addEventListener('click', () => {
+    skipped = !skipped;
+    showGuide();
+    try { localStorage.setItem(guideKey, skipped ? 'skip' : 'show'); } catch {}
+});
 function show() {
+    showGuide();
     showHistory();
     const route = puzzle.routes[mask];
     document.querySelector('#route-title').textContent = tr('Stops in order / 通過順');

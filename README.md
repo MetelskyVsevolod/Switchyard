@@ -169,3 +169,12 @@ Run the editor integration tests with `bash Tests/editor.sh`. エディターの
 
 Run `bash Tests/locale.sh` after changing a level or map. It regenerates every map and the browser demo without a UTF-8 locale, compares them with `Docs`, then repeats the editor tests.
 ステージや配線図を変更したら `bash Tests/locale.sh` を実行してください。UTF-8 以外のロケールで全配線図とブラウザ版を再生成して `Docs` と比較し、エディターの結合テストも実行します。
+
+### Harbor guide / 港のガイド
+
+Harbor explains each step from setting the switch to dispatch and retry.
+Hide or show the guide at any time without changing the route. The browser
+remembers this choice when storage is available.
+
+港では分岐器の操作から発車、再挑戦までを案内します。ガイドの表示を
+切り替えても経路は変わりません。保存できる環境では表示設定が残ります。
