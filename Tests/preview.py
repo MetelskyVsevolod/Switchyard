@@ -69,8 +69,11 @@ with sync_playwright() as playwright:
         assert page.locator("#stop-shed text").text_content() == "車庫"
         page.select_option("#language", "both")
         fork.tap()
+        # Arrival should not interrupt keyboard navigation during a trip.
+        page.focus("#route-title")
         assert button.get_attribute("aria-pressed") == "false"
         page.locator("output").filter(has_text="Wrong stop").wait_for(timeout=7000)
+        assert page.locator("#route-title:focus").count() == 1
         history.locator("summary").press("Enter")
         assert attempts.count() == 1 and attempts.first.inner_text().startswith("Wrong stop")
         assert "translate(760 96)" in engine.get_attribute("transform")
@@ -86,6 +89,7 @@ with sync_playwright() as playwright:
         if width == 1100:
             assert attempts.first.locator("button").is_disabled()
         page.locator("output").filter(has_text="配達完了").wait_for(timeout=1000 if width == 360 else 7000)
+        assert page.locator("#go:focus").count() == 1
         assert "translate(760 224)" in engine.get_attribute("transform")
         # Recall a failed trip after arrival, then restore the winning plan by keyboard.
         attempts.nth(1).locator("button").tap()

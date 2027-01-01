@@ -395,7 +395,7 @@ go.addEventListener('click', () => {
             rememberTrip();
             select.disabled = go.disabled = false;
             show();
-            go.focus({preventScroll:true});
+            if (document.activeElement === document.body) go.focus({preventScroll:true});
             return;
         }
         const index = t * (points.length - 1);
