@@ -607,7 +607,7 @@ function tripEntry(board, index) {
     const route = board.routes[index];
     return [index, route.stops, route.trip.result, board.switches];
 }
-const recent = puzzles.map(board => {
+function readTrips(board, fallback = []) {
     try {
         const raw = localStorage.getItem(historyKey(board));
         if (!raw || raw.length > 16384) return [];
@@ -621,18 +621,26 @@ const recent = puzzles.map(board => {
                 JSON.stringify(entry) === JSON.stringify(tripEntry(board, index));
         }).map(entry => entry[0]);
     } catch {
-        return [];
+        return fallback;
     }
-});
+}
+const recent = puzzles.map(board => readTrips(board));
+const pendingTrips = puzzles.map(() => []);
 function rememberTrip() {
-    const attempts = recent[select.selectedIndex];
-    attempts.unshift(mask);
-    if (attempts.length > 5) attempts.pop();
+    const board = select.selectedIndex;
+    const pending = pendingTrips[board];
+    // Another tab may have saved trips since this page loaded. Keep local
+    // unsaved attempts ahead of that history, without duplicating them on retry.
+    const saved = readTrips(puzzle, recent[board].slice(pending.length));
+    pending.unshift(mask);
+    if (pending.length > 5) pending.pop();
+    recent[board] = pending.concat(saved).slice(0, 5);
     try {
-        const entries = attempts.map(index => tripEntry(puzzle, index));
+        const entries = recent[board].map(index => tripEntry(puzzle, index));
         localStorage.setItem(historyKey(puzzle), JSON.stringify(entries));
+        pending.length = 0;
     } catch {
-        // Keep the history available for this visit even without storage.
+        // Retry the newest five attempts on the next arrival.
     }
 }
 function showHistory() {

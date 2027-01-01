@@ -278,6 +278,30 @@ with sync_playwright() as playwright:
         assert "Delivered" in tab.inner_text("output")
     harbor.click("#next")
     assert harbor.locator("#level").evaluate("el => el.selectedIndex") == 2
+    # A stale tab must merge another visit's completed trip with its own
+    # unsaved attempt, even if its first write fails.
+    freight.select_option("#level", index=0)
+    freight.evaluate("""() => {
+        const write = Storage.prototype.setItem;
+        Storage.prototype.setItem = function(key, value) {
+            if (key === 'switchyard.v1.trips.harbor') {
+                Storage.prototype.setItem = write;
+                throw new Error('quota');
+            }
+            return write.call(this, key, value);
+        };
+    }""")
+    freight.click("#go")
+    freight.locator("output").filter(has_text="Wrong stop").wait_for()
+    assert freight.locator("#attempts li").count() == 2
+    freight.click("#go")
+    freight.click("#controls button")
+    freight.click("#go")
+    freight.locator("output").filter(has_text="Delivered").wait_for()
+    harbor.reload()
+    harbor.select_option("#level", index=0)
+    assert harbor.locator("#attempts strong").all_text_contents() == [
+        "Delivered / 配達完了", "Wrong stop / 行き先が違います", "Delivered / 配達完了"]
     tabs.close()
     # A routed origin supplies real persistent storage without an external server.
     saved = browser.new_page(reduced_motion="reduce")
