@@ -178,3 +178,13 @@ remembers this choice when storage is available.
 
 港では分岐器の操作から発車、再挑戦までを案内します。ガイドの表示を
 切り替えても経路は変わりません。保存できる環境では表示設定が残ります。
+
+### Motion / 動きの設定
+
+**Skip train animation** jumps straight to the result, even during a trip.
+Your browser remembers this choice when storage is available. System reduced
+motion always takes priority. Both options keep the same route and trip record.
+
+「列車のアニメーションを省略」は走行中でもすぐに結果を表示します。
+保存できる環境では設定を記憶します。端末の視差効果を減らす設定が優先され、
+経路と走行履歴は通常どおり記録されます。

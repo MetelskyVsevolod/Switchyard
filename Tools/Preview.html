@@ -23,7 +23,9 @@ button{cursor:pointer;border:0;border-radius:6px;padding:1rem;background:#ffc345
 #next{background:#fff3d6}
 #progress{font-weight:600;color:#ffe1a2;font-variant-numeric:tabular-nums}
 button:disabled,.switch[aria-disabled=true]{cursor:default;opacity:.65}
-select:focus-visible,button:focus-visible{outline:3px solid white;outline-offset:4px}
+#motion{display:flex;align-items:center;gap:.5rem;min-height:44px;cursor:pointer}
+#instant{width:1.25rem;height:1.25rem;accent-color:#68eec2}
+#instant:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid white;outline-offset:4px}
 select{font:inherit;color:inherit;background:#173f4b;border:1px solid #76beb9;padding:.6rem;border-radius:5px}
 #controls{display:flex;gap:.5rem;flex-wrap:wrap}
 #controls button{padding:.7rem}
@@ -65,6 +67,7 @@ button,select{min-height:44px;touch-action:manipulation}
 <option value="en" lang="en">English</option>
 <option value="ja" lang="ja">日本語</option>
 </select>
+<label id="motion"><input type="checkbox" id="instant"><span></span></label>
 <strong></strong><span id="progress" role="status"></span><button id="save-again" hidden></button></header>
 <!-- boards -->
 <section aria-label="Railway / 線路"></section>
@@ -94,6 +97,13 @@ button,select{min-height:44px;touch-action:manipulation}
 const puzzles = [PUZZLES];
 const select = document.querySelector('#level');
 const language = document.querySelector('#language');
+const instant = document.querySelector('#instant');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const motionKey = 'switchyard.v1.instant';
+try { instant.checked = localStorage.getItem(motionKey) === '1'; } catch {}
+instant.addEventListener('change', () => {
+    try { localStorage.setItem(motionKey, instant.checked ? '1' : '0'); } catch {}
+});
 const solved = new Set();
 const saveKey = index => 'switchyard.v1.solved.' + puzzles[index].key;
 const unsaved = new Set();
@@ -166,6 +176,7 @@ function updateProgress() {
 }
 function translate() {
     document.documentElement.lang = language.value === 'ja' ? 'ja' : 'en';
+    document.querySelector('#motion span').textContent = tr('Skip train animation / 列車のアニメーションを省略');
     document.title = tr('Switchyard / 港の操車場');
     document.querySelector('h1').textContent = document.title;
     controls.setAttribute('aria-label', tr('Switches · Left and right arrows / 分岐器・左右キーで移動'));
@@ -402,9 +413,8 @@ go.addEventListener('click', () => {
     select.disabled = go.disabled = true;
     show();
     const start = performance.now();
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     function frame(now) {
-        const t = reduced ? 1 : Math.max(0, (now - start) / trip.duration);
+        const t = reduced.matches || instant.checked ? 1 : Math.max(0, (now - start) / trip.duration);
         const points = trip.points;
         if (t >= 1) {
             place(...points[points.length - 1]);
